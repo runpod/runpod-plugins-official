@@ -84,7 +84,8 @@ runpodctl network-volume create --name ollama-models --size 30 --data-center-id 
 *Model weights are large and slow to pull. Put them on a network volume so they
 persist across stop/restart and aren't re-downloaded (see
 [`../../../runpod-usage/reference/storage.md`](../../../runpod-usage/reference/storage.md),
-"prefer a network volume by default"). The volume is **DC-locked** — the pod has
+"keep it on a persistent volume"; Ollama writes its model store, so this path uses a
+network volume). The volume is **DC-locked** — the pod has
 to be created in the same data center or scheduling fails.*
 
 ### 2. Create the pod — ports + env + volume set AT creation
@@ -235,7 +236,7 @@ generic, reusable capabilities — not Ollama-specific recipes.
 | Agent runs commands on the pod | `pod-workflows.md` — non-interactive `ssh <host> '…'` exec loop |
 | Install hygiene / **uv** | `on-pod-setup.md` (apt for system, uv for Python, pin, background + log) |
 | Poll readiness + escalate | `pod-workflows.md` steps 6 + 8 |
-| Storage: default network volume | `storage.md` "prefer a network volume by default" |
+| Storage: default persistent volume | `storage.md` "keep it on a persistent volume" |
 | Return access URL | `networking.md` proxy format |
 
 **Skill changes folded back (done):**
@@ -247,7 +248,7 @@ generic, reusable capabilities — not Ollama-specific recipes.
    — install hygiene (uv/apt, pin, non-interactive, cache on volume, background +
    log, detach long-lived servers).
 3. [`../../../runpod-usage/reference/storage.md`](../../../runpod-usage/reference/storage.md)
-   — "prefer a network volume by default" policy.
+   — "keep it on a persistent volume" policy.
 4. **Router + runpodctl** — service pods declare port + env at creation; both
    point at the pod development loop.
 

@@ -182,7 +182,7 @@ Secure Cloud**; **cache vs network volume is a latency call** (download time is 
 holds the worker start, so the job queues and the endpoint looks idle); **stock picks the data
 center, the network volume follows** (read per-data-center GPU stock, create the volume once
 where the GPU is, and on a stock refusal keep it: retry once there or let the user choose;
-[why](../runpod-usage/reference/storage.md#default-prefer-a-network-volume)); and **verify with a real
+[why](../runpod-usage/reference/storage.md#default-keep-it-on-a-persistent-volume)); and **verify with a real
 request from outside before delivering** — "Running"/"ready" does not mean serving.
 
 It branches to two sub-loops:
@@ -224,7 +224,7 @@ tables above when nothing here is close.
 | Build a minimal image for a target (pod vs serverless queue) | [22 (pod)](./golden-paths/22-minimal-pod-image/README.md), [23 (queue)](./golden-paths/23-minimal-queue-image/README.md); concepts in [building-images](../runpod-usage/reference/building-images.md) |
 | Decide what to bake into the image vs mount on a network volume | [25 — bake vs mount](./golden-paths/25-bake-vs-mount/README.md) |
 | Pick a network-volume **storage tier** (standard vs high-performance) | [21 — storage tiers](./golden-paths/21-storage-tiers/README.md) |
-| Share model files with compute in **any data center** (global volume) | [28 — global volume](./golden-paths/28-global-volume/README.md) |
+| Keep model files or datasets where compute in **any data center** can read them (global volume, first 100 GB of storage free) | [28 — global volume](./golden-paths/28-global-volume/README.md) |
 | **High availability / multi-region** serverless (multi-volume + data sync) | [10](./golden-paths/10-multi-region-ha-serverless/README.md), [19 (3-region)](./golden-paths/19-three-region-same-file/README.md) |
 | Stream output incrementally (`/stream`) | [12](./golden-paths/12-serverless-streaming/README.md) |
 | Tune autoscaling / raise per-worker throughput | [13 (autoscaling)](./golden-paths/13-autoscaling-tuning/README.md), [18 (concurrency)](./golden-paths/18-concurrent-handler/README.md) |

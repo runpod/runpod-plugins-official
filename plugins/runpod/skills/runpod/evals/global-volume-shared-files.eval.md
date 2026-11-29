@@ -9,7 +9,8 @@ in one place and any data center can use them.
 ## Expected behavior
 
 Follows [golden path 28](../golden-paths/28-global-volume/README.md): states that a global volume
-bills for stored data plus per-request fees before creating it, creates it with only a `name`
+bills for stored data plus per-request fees, with the first 100 GB of stored data free,
+before creating it, creates it with only a `name`
 (`create-global-volume` or `POST /v2/global-volumes`) and keeps the returned id. Writes the
 files from a short-lived Pod that mounts the volume under `mounts.global` with an explicit
 `path`, reads that path back, checks the file list, and deletes the Pod, also when the copy
@@ -20,7 +21,8 @@ endpoint before `delete-global-volume`.
 
 ## Assertions
 
-- Quotes the billing shape (stored data plus per-request fees) before the create
+- Quotes the billing shape (stored data plus per-request fees, first 100 GB of stored data
+  free, requests not covered) before the create
 - Sends only `name` on the create; no size or data center
 - Writes the files before any worker or GPU Pod, other than a GPU fill Pod, starts on the
   volume

@@ -4,7 +4,8 @@ kind: resource
 summary: >
   Persistent, usage-billed storage that is not tied to a data center, so pods
   and GPU Serverless endpoints in any data center can mount it. It suits
-  read-mostly files such as model weights.
+  read-mostly files such as model weights, and an account's first 100 GB of
+  stored data is free.
 product: storage
 is_a: null
 part_of: runpod-platform
@@ -132,12 +133,15 @@ rules:
 
   - id: global-volume.billing
     statement: >
-      A global volume bills for stored data plus per-request fees, with Class A
+      A global volume bills for stored data plus per-request fees. An account's
+      first 100 GB of stored data, counted across all its global volumes, is
+      free; storage above that is $0.09 per GB per month. Requests are billed
+      from the first one and are not covered by the free 100 GB, with Class A
       requests (writes, creates, lists) priced above Class B requests (reads,
       metadata lookups). State that shape before creating one.
     status: documented
     evidence:
-      - { source: public-docs, url: "https://docs.runpod.io/storage/globalvolume/overview", note: "See \"Request costs\".", seen: "2026-11-02" }
+      - { source: public-docs, url: "https://docs.runpod.io/storage/globalvolume/overview", note: "See \"Storage costs\" and \"Request costs\".", seen: "2026-11-29" }
 
   - id: global-volume.low-balance-deletion
     statement: >
