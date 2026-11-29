@@ -3,31 +3,53 @@ name: Command execution inside a pod
 kind: capability
 summary: >
   Running a command in a pod without opening an interactive shell. Customers and
-  agents do this over SSH.
+  agents do this with the REST v2 exec route, the `exec-pod` MCP tool, or SSH.
 product: pods
 is_a: null
 part_of: pod
-aliases: [exec, runpodctl exec, pod commands, SSH exec]
+aliases: [exec, exec-pod, pod exec, runpodctl exec, pod commands, SSH exec]
 
 surfaces:
-  mcp: []
+  mcp: [exec-pod]
   runpodctl: [exec python]
 
 fields: []
 
 relations:
-  - { type: requires, target: pod-ssh-access, cardinality: "1" }
+  - { type: uses, target: pod-ssh-access, cardinality: "0..1" }
 
 rules:
+  - id: pod-command-exec.exec-route
+    statement: >
+      `POST /v2/pods/{id}/exec` and the `exec-pod` MCP tool run one command inside
+      a running pod's container and return its stdout, stderr and exit code, with
+      no SSH setup. The command is an argv array run without a shell, so pass
+      `["sh", "-c", "..."]` for pipes, redirects or globbing.
+    status: documented
+    see: [pod-command-exec.exec-wait-limit, pod-command-exec.use-ssh]
+    evidence:
+      - { source: public-docs, url: "https://docs.runpod.io/api-reference-v2/pods/run-a-command-in-a-pod" }
+
+  - id: pod-command-exec.exec-wait-limit
+    statement: >
+      One exec call waits at most 25 seconds (20 by default). A command still
+      running then keeps running in the container and the result reports
+      `timedOut`. Start long work detached, for example with `nohup` or `tmux`,
+      and poll it with further calls.
+    status: documented
+    evidence:
+      - { source: public-docs, url: "https://docs.runpod.io/api-reference-v2/pods/run-a-command-in-a-pod" }
+
   - id: pod-command-exec.use-ssh
     statement: >
-      REST v2 and the Runpod MCP server have no route that runs a command in a
-      pod. Run commands over SSH with `ssh <user>@<host> -p <port> "<command>"`
-      from the pod's `ssh` block, and prefer `ssh.direct`.
+      Exec is one command per call, not a session. For an interactive shell, a
+      port forward, or `scp` and `rsync`, use SSH with
+      `ssh <user>@<host> -p <port> "<command>"` from the pod's `ssh` block, and
+      prefer `ssh.direct`.
     status: documented
-    see: [pod-ssh-access.proxy-vs-direct]
+    see: [pod-ssh-access.proxy-vs-direct, pod-command-exec.exec-route]
     evidence:
-      - { source: rest-v2-spec, ref: paths under /v2/pods, seen: "2026-09-28", note: "The pod paths cover CRUD, actions and logs only." }
+      - { source: public-docs, url: "https://docs.runpod.io/api-reference-v2/pods/run-a-command-in-a-pod" }
       - { source: public-docs, url: "https://docs.runpod.io/pods/configuration/use-ssh" }
 
   - id: pod-command-exec.runpodctl-exec-deprecated
