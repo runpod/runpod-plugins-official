@@ -160,7 +160,9 @@ runpod.serverless.start({"handler": handler})
 - **A global volume works too.** Mount it where the network volume would go (`/runpod-volume`
   on an endpoint; GPU compute only) and the same code mirrors there. Use `runpod>=2.0.0`:
   older versions can skip or drop large files on a global volume and swallow the error, so the
-  worker downloads the model again. Use one when the endpoint spans data centers.
+  worker downloads the model again. It is the starting point for read-only weights (no
+  data-center pin, first 100 GB of storage free); a network volume can still win on restore
+  speed when the endpoint stays in one data center.
 
 ### Measured cold starts
 

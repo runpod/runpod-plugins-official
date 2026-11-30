@@ -160,7 +160,7 @@ yourself); need a reproducible image → **bake**.
 | Bake into image | `COPY` model files, or download during `docker build` | Small/private models not on Hugging Face; fully reproducible images |
 | Cached model (HF) | Attach a Hugging Face model to the endpoint (`--model-reference`); Runpod caches it host-side | Public/gated/private HF models; fastest load once the worker runs, smaller images. Worker start waits for a host that holds the model, so time the whole cold request |
 | Network volume | Pre-load the model onto a volume, mount it; in your own handler, load through `VolumeCache` so it reads local disk | Large shared models reused across many workers/pods in one data center |
-| Global volume | Pre-load the model onto a global volume, mount it the same way | Large shared models when a data-center pin would narrow GPU stock; the first 100 GB of storage is free |
+| Global volume | Pre-load the model onto a global volume, mount it the same way | The starting point for large read-only models: no data-center pin and the first 100 GB of storage is free. A network volume can still win on restore speed when the endpoint stays in one data center |
 | Model Repository | Upload your own artifacts with `runpodctl model add`; Runpod versions + distributes them | Your own/custom models not on HF, without image bloat or a DC-pinned volume |
 
 Full comparison + commands: [`runpodctl/reference/model-caching.md`](../../runpodctl/reference/model-caching.md).
