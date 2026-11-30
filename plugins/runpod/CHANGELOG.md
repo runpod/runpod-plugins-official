@@ -6,6 +6,13 @@
 All notable changes to the `runpod` plugin are documented here. This project
 follows [Semantic Versioning](https://semver.org/).
 
+## [2.4.0](https://github.com/runpod/runpod-plugins-official/compare/v2.3.0...v2.4.0) (2026-11-30)
+
+
+### Features
+
+* **runpod-usage:** default read-mostly files to a global volume ([#139](https://github.com/runpod/runpod-plugins-official/issues/139)) ([c534d2a](https://github.com/runpod/runpod-plugins-official/commit/c534d2a1595b6414e091d6a4503c89b870783e11))
+
 ## [2.3.0](https://github.com/runpod/runpod-plugins-official/compare/v2.2.2...v2.3.0) (2026-11-24)
 
 
