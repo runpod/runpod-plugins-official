@@ -50,7 +50,8 @@ Limits, mount paths and rates: [`runpod-usage` storage](../../../runpod-usage/re
 ## Walkthrough
 
 1. **State the cost, then create the volume.** Tell the user it bills for stored data plus
-   per-request fees, with writes, creates and lists priced above reads, and that it is deleted
+   per-request fees: the account's first 100 GB of stored data is free, requests bill from
+   the first one, with writes, creates and lists priced above reads, and it is deleted
    15 days after the account balance reaches $0. Then create it with a `name` and nothing
    else, through MCP `create-global-volume` or REST v2:
 
@@ -203,7 +204,8 @@ Limits, mount paths and rates: [`runpod-usage` storage](../../../runpod-usage/re
 
 ## Cost & cleanup
 
-- The volume bills for stored data plus requests until it is deleted; rates are in
+- The volume bills for stored data plus requests until it is deleted, with the account's
+  first 100 GB of stored data free; rates are in
   [`runpod-usage` storage](../../../runpod-usage/reference/storage.md#global-volume-any-data-center).
   Turn on low-balance notifications: at a $0 balance it is flagged and deleted after 15 days.
 - The fill Pod bills while it runs, per vCPU per hour for a CPU Pod and at the GPU rate from

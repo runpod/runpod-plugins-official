@@ -21,8 +21,9 @@ Resolve the choices before creating anything (see `concepts.md`, `gpu-selection.
 - **CUDA floor** — set `--min-cuda-version 12.8` on the create unless the image needs
   otherwise, so a modern image can't land on a host too old to run it
   ([`gpu-selection.md`](gpu-selection.md#step-3-pin-the-cuda-floor)).
-- **Storage** — default to a **network volume** for anything worth keeping
-  (models, datasets, checkpoints, envs). See `storage.md`.
+- **Storage** — put anything worth keeping on a persistent volume: a **global volume**
+  for read-mostly files (models, datasets; first 100 GB of storage free), a **network
+  volume** for the working directory, checkpoints and envs. See `storage.md`.
 - **Which ports** the service listens on. These must be declared **at creation**.
 
 ## 2. Provision

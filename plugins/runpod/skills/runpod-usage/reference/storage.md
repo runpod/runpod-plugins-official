@@ -6,21 +6,35 @@ concepts: [network-volume, global-volume, container-disk, pod-volume-disk, model
 Pick storage based on whether data must survive a stop, be shared across
 machines, and where your compute runs. There are four layers.
 
-## Default: prefer a network volume
+## Default: keep it on a persistent volume
 
-**Unless the user says otherwise, put anything worth keeping on a network
-volume** — models, datasets, checkpoints, environments, caches. It survives pod
-stop/terminate and serverless scale-to-zero, is reusable across pods and
-endpoints, and means expensive downloads happen once. Read GPU stock per data center
-first, create the volume once in a data center that has the GPU, then place the
-compute in that same DC. If a Pod create is refused for stock, re-read stock:
-when the volume's DC shows stock, retry there once with the same volume; otherwise the
-user chooses between waiting, another GPU type there, the console's Deploy when
-available, and a move to another DC. Never delete the volume and recreate it in the next DC.
+**Unless the user says otherwise, put anything worth keeping on a persistent
+volume.** It survives pod stop/terminate and serverless scale-to-zero, is reusable
+across pods and endpoints, and means expensive downloads happen once. Pick the volume
+by how the data is used:
+
+- **Read-mostly files: start with a [global volume](#global-volume-any-data-center).**
+  Model weights, datasets, adapters and other files a workload reads far more often
+  than it writes. An account's first 100 GB of global volume storage is free, and the
+  volume has no data center, so it does not narrow GPU stock. Requests are billed from
+  the first one, so state both halves of the cost before creating it, and check its
+  limits (object-backed, slower writes) against the workload.
+- **Write-heavy or file-system-dependent data: use a network volume.** Training
+  checkpoints, environments and package caches, a pod's working directory, many small
+  files, and anything that needs file locking, permission bits or fast writes. Read GPU
+  stock per data center first, create the volume once in a data center that has the
+  GPU, then place the compute in that same DC. If a Pod create is refused for stock,
+  re-read stock: when the volume's DC shows stock, retry there once with the same
+  volume; otherwise the user chooses between waiting, another GPU type there, the
+  console's Deploy when available, and a move to another DC. Never delete the volume
+  and recreate it in the next DC.
+
+A pod can mount one of each: a network volume for the working directory and a global
+volume at a second path for model files.
 
 Use the faster, non-persistent layers deliberately, not by default: container /
 ephemeral disk for throwaway scratch, and pod volume disk when a single pod's data
-doesn't need to outlive it. When in doubt, choose the network volume.
+doesn't need to outlive it.
 
 **One exception: model weights for GPU serverless.** If the model is on HuggingFace,
 the host-side cache needs no volume, no download billing, and no
@@ -104,11 +118,14 @@ no data-center constraint. It is usage-billed, so it has no size: create it with
   official ComfyUI template, for one) cannot use it as its primary volume; mount it at a
   second path for model files. Changes made after a pod or worker starts may not be
   visible inside it, and concurrent writes to one file are last-write-wins.
-- **Billing:** stored data plus requests: Class A (writes, creates, lists) $0.005 and
-  Class B (reads, metadata lookups) $0.0005 per 1,000 requests. It is permanently deleted
-  15 days after the account balance reaches $0.
-- Use for: model weights and other read-mostly files shared across data centers; keep
-  write-heavy work (training, checkpoints) on a network volume. For checkpoints a global
+- **Billing:** stored data plus requests. An account's first 100 GB of stored data,
+  counted across all its global volumes, is free; storage above that is $0.09 per GB per
+  month. Requests bill from the first one, outside the free 100 GB: Class A (writes,
+  creates, lists) $0.005 and Class B (reads, metadata lookups) $0.0005 per 1,000 requests.
+  It is permanently deleted 15 days after the account balance reaches $0.
+- Use for: model weights, datasets and other read-mostly files, whether or not they are
+  shared across data centers; keep write-heavy work (training, checkpoints) on a network
+  volume. For checkpoints a global
   volume is the fallback when no data center that offers network storage has the GPU in
   stock, not the default. Without tools that create or attach one, the console path is
   Storage, create or open the global volume, then **Configure Pod with volume**
@@ -142,7 +159,8 @@ yourself); need a reproducible image → **bake**.
 | --- | --- | --- |
 | Bake into image | `COPY` model files, or download during `docker build` | Small/private models not on Hugging Face; fully reproducible images |
 | Cached model (HF) | Attach a Hugging Face model to the endpoint (`--model-reference`); Runpod caches it host-side | Public/gated/private HF models; fastest load once the worker runs, smaller images. Worker start waits for a host that holds the model, so time the whole cold request |
-| Network volume | Pre-load the model onto a volume, mount it; in your own handler, load through `VolumeCache` so it reads local disk | Large shared models reused across many workers/pods |
+| Network volume | Pre-load the model onto a volume, mount it; in your own handler, load through `VolumeCache` so it reads local disk | Large shared models reused across many workers/pods in one data center |
+| Global volume | Pre-load the model onto a global volume, mount it the same way | The starting point for large read-only models: no data-center pin and the first 100 GB of storage is free. A network volume can still win on restore speed when the endpoint stays in one data center |
 | Model Repository | Upload your own artifacts with `runpodctl model add`; Runpod versions + distributes them | Your own/custom models not on HF, without image bloat or a DC-pinned volume |
 
 Full comparison + commands: [`runpodctl/reference/model-caching.md`](../../runpodctl/reference/model-caching.md).
@@ -208,10 +226,11 @@ skill for full AWS CLI usage; each volume on the Storage page shows a pre-filled
 - Throwaway scratch, package installs and builds → container disk (local; size it
   with `--container-disk-in-gb`).
 - Keep data between sessions on one pod → volume disk (`/workspace`).
-- Share models/data across workers or pods, or persist past termination →
-  network volume — and put your compute in the volume's DC.
-- Read-mostly models/files shared across data centers → global volume (no file locking
-  or permission bits).
+- Read-mostly models, datasets and files worth keeping → global volume (first 100 GB of
+  storage free, any data center; no file locking or permission bits, and requests are
+  billed).
+- Checkpoints, environments, a working directory, or anything write-heavy that must
+  persist past termination → network volume — and put your compute in the volume's DC.
 - Public/gated HF model on serverless → cached model, not a bake.
 - Big files that blow past API payload limits → network volume or external S3;
   return references, not bytes.

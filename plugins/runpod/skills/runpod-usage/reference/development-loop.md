@@ -44,7 +44,7 @@ This is the biggest lever for speed and reliability:
 GPU/VRAM and the **CUDA floor** (`gpu-selection.md` — default
 `--min-cuda-version 12.8` on any GPU create; a create with no floor accepts any host
 CUDA version and a modern image can land on one too old to run it), storage
-(**default a network volume** — `storage.md`), and the execution lane (`../../runpod/SKILL.md` router:
+(**default a persistent volume**: global for read-mostly files, network for the working directory — `storage.md`), and the execution lane (`../../runpod/SKILL.md` router:
 runpod-mcp / runpodctl / flash).
 
 - **Default to Secure Cloud.** Only deploy Community Cloud when the user explicitly asks
