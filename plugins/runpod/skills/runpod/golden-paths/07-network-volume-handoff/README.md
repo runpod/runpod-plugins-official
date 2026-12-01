@@ -163,7 +163,7 @@ runpodctl serverless delete <endpoint-id-2>      #  compute-type change — dele
 runpodctl network-volume delete <vol-id>         # pod must already be removed
 runpodctl serverless list && runpodctl pod list && runpodctl network-volume list   # confirm clean
 ```
-Pod cost guard: `runpodctl pod remove <pod-id>` when done (`--terminate-after` never worked). The reader
+Pod cost guard: `runpodctl pod remove <pod-id>` when done. The reader
 endpoint is scale-to-zero (`workers=(0,1)`), ~$0 idle.
 
 ## Real application (spec): LoRA fine-tune → serve the adapter

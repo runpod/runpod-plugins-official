@@ -94,9 +94,7 @@ These bite both variants (details and the fix per variant are in each file):
 
 ## Cost & cleanup (shared)
 
-- **Cost guard:** the pod bills until you remove it. Don't use
-  `--terminate-after` / `--stop-after`: they were never enforced, and runpodctl
-  v2.12.0 removed them.
+- **Cost guard:** the pod bills until you remove it.
 - **Tear down when done:** `runpodctl pod remove <pod-id>`, then delete the
   network volume (`runpodctl network-volume delete <volume-id>`) if it was only
   for this test — the pod must be removed first.

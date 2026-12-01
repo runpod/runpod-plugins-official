@@ -72,8 +72,7 @@ rather than saying "cannot".
 ## Before the first command
 
 - **Update the CLI you are about to use** (`runpodctl update`, `rp update`; the MCP needs
-  no step). runpodctl before v2.12.0 accepts `--stop-after`/`--terminate-after`, which the
-  backend never enforced, so pods kept billing past the deadline.
+  no step). Old builds keep flags that later releases fixed or removed.
 - **Check the control plane before infra work**: `runpodctl user` succeeds, or `/mcp` shows
   `runpod` **Connected**. If neither works, help the user set up rather than limping on.
 - **MCP OAuth first, a key only when a task needs one**: get `RUNPOD_API_KEY` (`rp login`

@@ -212,9 +212,7 @@ runpodctl network-volume list          # confirm the volume is still listed
 - **Gated base model / dataset** needs `HF_TOKEN` + an accepted license (a manual
   step). If `hf download` 401/403s, **stop and ask** for the token/license —
   TinyLlama + the alpaca test set are ungated, so the verified run needed neither.
-- **Remove the pod as soon as the run finishes.** It bills until removed. Don't use
-  `--terminate-after` / `--stop-after`: they were never enforced, and runpodctl
-  v2.12.0 removed them.
+- **Remove the pod as soon as the run finishes.** It bills until removed.
 
 ## Scaling up (what changes — and what doesn't)
 **Changes:** `BASE` (model id), the `--gpu-id` to a bigger-VRAM tier, and the
@@ -230,7 +228,7 @@ runpodctl pod remove <pod-id>                 # already done above — frees the
 runpodctl network-volume delete <vol-id>      # deletes the adapter + model cache
 runpodctl pod list && runpodctl network-volume list   # confirm clean
 ```
-Pod cost guard: `runpodctl pod remove <pod-id>` when done (`--terminate-after` never worked). Keep the
+Pod cost guard: `runpodctl pod remove <pod-id>` when done. Keep the
 volume only while you still need the adapter (e.g. until 08 has served it); it bills
 for stored GB.
 

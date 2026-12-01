@@ -10,10 +10,8 @@ for the lane you're about to use, then follow the development loop.
 
 ## Update before the first command
 
-Old builds keep flags that later releases fixed or removed: runpodctl before v2.12.0
-accepts `pod create --stop-after` / `--terminate-after`, but the backend never enforced
-them, so pods kept billing past the deadline. Update each tool you are about to use, then
-use the same build for the rest of the task:
+Old builds keep flags that later releases fixed or removed, so update each tool you
+are about to use, then use the same build for the rest of the task:
 
 ```bash
 runpodctl update && runpodctl version   # runpodctl

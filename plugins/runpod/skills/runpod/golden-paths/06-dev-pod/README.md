@@ -77,8 +77,7 @@ runpodctl pod create --name devbox-demo \
 > **Stop vs remove.** For a **throwaway test**, `runpodctl pod remove` the pod when done.
 > For a **real dev box the user returns to**, `runpodctl pod stop` it between sessions:
 > `stop` preserves the pod and its `/workspace`, `remove` **deletes** the pod (the network
-> volume survives either way, since it's a separate resource). Don't use `--stop-after` /
-> `--terminate-after`: they were never enforced, and runpodctl v2.12.0 removed them.
+> volume survives either way, since it's a separate resource).
 > Verified image on `runpod-torch-v280`:
 > `runpod/pytorch:1.0.2-cu1281-torch280-ubuntu2404`, RTX 4090 at **$0.69/hr**.
 
