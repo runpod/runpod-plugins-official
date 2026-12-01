@@ -205,7 +205,7 @@ Only report success once a real request returns the right result.
 | Long single generation dies at ~100s (`524`) | Proxy is **HTTPS + Cloudflare, 100s cap** | Fine for normal API use; for long work stream or keep prompts short. |
 | Models vanish after stop | Default model dir is container disk (wiped on stop) | Set `OLLAMA_MODELS=/workspace/ollama` onto the **network volume**. |
 | Pod won't schedule after attaching the volume | Network volume is **DC-locked** | Create the pod in the **same DC** as the volume (`datacenter list` to co-locate). |
-| Pod still billing after the work finished | Nothing stops or deletes a pod on a schedule; a stopped pod still bills for disk + volume | `runpodctl pod remove <pod-id>` when done for good. |
+| Pod still billing after the work finished | Runpod does not stop or delete a pod on its own, and a stopped pod still bills for disk + volume | `runpodctl pod remove <pod-id>` when done for good; for an unattended deadline, schedule a stop from inside the pod ([pod-workflows](../../../runpod-usage/reference/pod-workflows.md#2-provision)). |
 | Endpoint is wide open | The proxy URL is **public and Ollama has no built-in auth** | Warn the user; don't expose sensitive models unprotected. Add your own auth if needed. |
 
 ## Cost & cleanup
