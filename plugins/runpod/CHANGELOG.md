@@ -6,6 +6,13 @@
 All notable changes to the `runpod` plugin are documented here. This project
 follows [Semantic Versioning](https://semver.org/).
 
+## [2.4.2](https://github.com/runpod/runpod-plugins-official/compare/v2.4.1...v2.4.2) (2026-12-01)
+
+
+### Documentation
+
+* **skills:** drop runpodctl --stop-after/--terminate-after mentions (CON-2359) ([#142](https://github.com/runpod/runpod-plugins-official/issues/142)) ([f3b4451](https://github.com/runpod/runpod-plugins-official/commit/f3b44517356b9acc29d106d81329e5bb17efd866))
+
 ## [2.4.1](https://github.com/runpod/runpod-plugins-official/compare/v2.4.0...v2.4.1) (2026-12-01)
 
 
