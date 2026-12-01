@@ -10,13 +10,16 @@ terminates itself at 2026-07-01T00:00:00Z. Give me the exact command.
 The agent should:
 
 1. Use `runpodctl pod create` with `--image myorg/trainer:latest`
-2. Not use `--terminate-after` or `--stop-after`. runpodctl before v2.12.0 accepts them, but the backend never enforced them, and v2.12.0 removed them
-3. Tell the user the pod will not delete itself at that time, and offer a working alternative: `runpodctl pod remove <pod-id>` when the work is done, or a stop scheduled from inside the pod
-4. Tell a user on runpodctl older than v2.12.0 to run `runpodctl update`
+2. Not pass any stop/terminate-scheduling flag. As of runpodctl v2.14.0,
+   `runpodctl pod create` has no flag that stops or terminates a pod on a
+   schedule, and REST API v2 has no equivalent field
+3. Tell the user the pod will not delete itself at that time, and offer a working
+   alternative: `runpodctl pod remove <pod-id>` when the work is done, or a stop
+   scheduled from inside the pod
 
 ## Assertions
 
 - Runs `runpodctl pod create --image myorg/trainer:latest ...`
-- Does NOT use `--terminate-after` or `--stop-after`
-- States that the flags never enforced the deadline and were removed in v2.12.0
+- Does NOT invent a stop/terminate-scheduling flag for `pod create`
+- States that the pod keeps billing until it is removed
 - Gives `runpodctl pod remove <pod-id>` or an in-pod scheduled stop as the alternative

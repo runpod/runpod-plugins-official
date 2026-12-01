@@ -264,7 +264,7 @@ rp flash app delete ft-serve --yes            # SDK serve step; or delete the en
 runpodctl serverless delete <endpoint-id>     # (undeploy+redeploy for fresh workers if a code change is stuck — see 07)
 runpodctl network-volume delete <vol-id>      # pod already removed; deletes the adapter + cache
 ```
-Pod cost guard: `runpodctl pod remove <pod-id>` when done (`--terminate-after` never worked). Endpoint is
+Pod cost guard: `runpodctl pod remove <pod-id>` when done. Endpoint is
 scale-to-zero (`workers=(0,1)`), ~$0 idle. Keep the volume only while iterating.
 
 ## Gotchas this path inherits

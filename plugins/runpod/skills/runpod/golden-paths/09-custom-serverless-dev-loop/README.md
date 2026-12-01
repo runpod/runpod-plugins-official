@@ -281,7 +281,7 @@ runpodctl template delete <template-id>    # the serverless template from step 5
 runpodctl network-volume delete <vol-id>   # if you created one (pod removed first)
 runpodctl pod list && runpodctl serverless list && runpodctl network-volume list   # confirm clean
 ```
-Pod cost guard: `runpodctl pod remove <pod-id>` when done (`--terminate-after` never worked). The pushed
+Pod cost guard: `runpodctl pod remove <pod-id>` when done. The pushed
 Docker image (`<your-registry>/whisper-dualmode:v1`) is kept — endpoints reference it by tag.
 
 ## Relation to the other paths
