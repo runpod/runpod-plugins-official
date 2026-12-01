@@ -70,7 +70,9 @@ Data is **JSON on stdout** (`--output=yaml` is the only alternative; there is no
 - **Coded errors, the serverless `urls` object and GPU pricing need runpodctl ≥ v2.8.0.** Older binaries emit `{"error":"…"}` with no `code`, so gate on `code` being present, not on `runpodctl version`.
 - **`project` behaves differently per build** (exit 0 with errors on stdout through v3.0.1; exit 1 with a Runpod SDK notice in builds with [runpod/runpodctl#382](https://github.com/runpod/runpodctl/pull/382)). Treat that notice as fatal.
 
-Full code table, `cli_error` vs `usage_error`, plain-text exceptions, the exact SDK notice, and the env-var table (incl. `RUNPOD_INVOKE_URL`): **[reference/output-and-errors.md](reference/output-and-errors.md)**.
+- **API URL hardening** (builds with [runpod/runpodctl#406](https://github.com/runpod/runpodctl/pull/406), unreleased): a non-loopback plain-`http://` API URL is refused before the key goes out (`cli_error`) unless `--insecure` / `RUNPOD_ALLOW_INSECURE_API=1`, and a redirect from the API is **never followed** — it surfaces as an error naming the refusal, on the GraphQL path under `network_error`, so *fix the configured URL, don't retry*. Detail: [reference/output-and-errors.md](reference/output-and-errors.md#plain-http-refusal-and-redirect-refusal-406).
+
+Full code table, `cli_error` vs `usage_error`, plain-text exceptions, the exact SDK notice, and the env-var table (incl. `RUNPOD_INVOKE_URL` and `RUNPOD_ALLOW_INSECURE_API`): **[reference/output-and-errors.md](reference/output-and-errors.md)**.
 
 ## Decision Rules
 
@@ -222,6 +224,8 @@ runpodctl model remove --name "my-model" --owner <owner>
 ```
 
 `model add` also supports upload sessions, versioning, metadata, and private-source credentials: see live `runpodctl model add --help`.
+
+**Upload hardening** (builds with [runpod/runpodctl#405](https://github.com/runpod/runpodctl/pull/405) and [#406](https://github.com/runpod/runpodctl/pull/406), unreleased on top of v3.1.1): `.git`, `.env`, `.env.*`, `.envrc`, `.git-credentials` and `.netrc` under `--model-path` are skipped by default (stderr notice `skipped N sensitive entries … pass --include-hidden` — **not** a failure; `--include-hidden` re-includes them), a symlink resolving outside `--model-path` is refused before anything is created or uploaded (`model-path contains a symlink that points outside it`), and presigned URLs / signing elements are scrubbed from error text. Detail and fixes: [reference/command-reference.md](reference/command-reference.md#upload-hardening-405-406).
 
 ### Info & SSH
 
