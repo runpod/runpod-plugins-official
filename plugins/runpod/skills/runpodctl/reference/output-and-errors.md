@@ -302,8 +302,12 @@ different environment. It takes precedence over `restApiUrl` in the config file.
 ### Plain-http refusal and redirect refusal (#406)
 
 Applies to builds containing [runpod/runpodctl#406](https://github.com/runpod/runpodctl/pull/406)
-(unreleased on top of v3.1.1), on every request that attaches the API key — REST, GraphQL
-and the model-repo calls both.
+(unreleased on top of v3.1.1), on the API-key-bearing surfaces that check their URL before
+sending: REST v2, both GraphQL clients (`internal/api`'s and the exported `api.Query`), the
+log streams (`pod logs`/`serverless logs`), and the model-repo calls (which ride the REST
+client). The invoke client (`RUNPOD_INVOKE_URL`) is **not** in this set — it attaches the key
+but only refuses redirects, so a non-loopback `http://` invoke URL is not caught by the
+plain-http refusal below.
 
 **A non-loopback `http://` API URL is refused** unless the caller opts in with the global
 `--insecure` flag or `RUNPOD_ALLOW_INSECURE_API=1`. `https` always passes, and so does
@@ -321,13 +325,15 @@ write as a read or hand the key and body to a different listener. Instead the re
 fails, naming the redirect:
 
 - GraphQL path: `graphql endpoint responded with a redirect; refusing to follow it (check the configured api url)`. It arrives wrapped as a Go URL error, so the fallback classifier labels it **`network_error` — it is still not transient**: a redirect means the configured API URL moved or is wrong. Fix the URL; a retry hits the same refusal.
-- REST path: `api_error` carrying the 3xx `status`, with message `api redirected (status 307) to "https://<host>/<path>"; redirects are not followed` — the echoed Location is already reduced to `scheme://host/path` (query and userinfo stripped), so don't try to recover the full target from it.
+- REST path: `api_error` carrying the 3xx `status`, with message `api redirected (status 307) to "https://<host>/<path>"; redirects are not followed` — the echoed Location is already reduced to `scheme://host/path` (query and userinfo stripped), so don't try to recover the full target from it. The log streams (`pod logs`/`serverless logs`, also a REST surface) are the one variant that omits the Location: their message is `api redirected (status 307); redirects are not followed`.
 
 **Response bodies are bounded.** The CLI buffers at most **32 MiB** of any API response
 and fails with `response exceeds 32 MiB limit` rather than silently truncating into
-invalid JSON. What it *echoes* of an error body is a redacted excerpt capped at **4 KiB**
-with a `... (truncated)` marker; an HTML error page reduces to its `<title>` and first
-`<h1>`.
+invalid JSON. What it *echoes* of a general API error body is a redacted excerpt capped at
+**4 KiB** with a `... (truncated)` marker. Only the `model add` upload path narrows an HTML
+storage error page to its `<title>` and first `<h1>`
+([command-reference.md](command-reference.md#upload-hardening-405-406)); a general API HTML
+error body is echoed as the plain 4 KiB redacted excerpt.
 
 ### Credentials and presigned URLs in error text (#405)
 
@@ -341,9 +347,13 @@ Builds containing [runpod/runpodctl#405](https://github.com/runpod/runpodctl/pul
   `X-Amz-Date`, `X-Amz-Expires`, `X-Amz-SignedHeaders`, `X-Goog-Signature`,
   `X-Goog-Credential`, `AWSAccessKeyId` and `Signature` all print as `<name>=REDACTED`;
 - bearer tokens, `rpa_…` API keys and the configured API key are masked as `[REDACTED]`;
-- an XML storage error echoes only its allowlisted `<Code>` and `<Message>` elements; a
-  document the parser cannot read past, or one naming a signing element, is withheld
-  entirely (unknown elements can carry the access key id and the string-to-sign).
+- an XML storage error echoes only its allowlisted `<Code>` and `<Message>` elements, each
+  bounded and redacted; the parser keeps whichever of the two it decoded before a malformed
+  token stopped it, so a truncated document still echoes its decoded Code/Message. Every
+  other element — `AWSAccessKeyId`, `StringToSign`, `SignatureProvided`, `CanonicalRequest`
+  and their namespaced or entity/JSON-escaped spellings included — is dropped. A body from
+  which neither allowlisted element decodes (e.g. one carrying only a signing element) is
+  withheld entirely as `unrecognized XML error response`.
 
 This matters most for `model add`: its part and completion URLs are presigned bearer
 credentials. Never extract a URL from error text and replay it — the copy in the error is
