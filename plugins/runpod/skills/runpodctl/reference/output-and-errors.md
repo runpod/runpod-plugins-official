@@ -304,10 +304,7 @@ different environment. It takes precedence over `restApiUrl` in the config file.
 Applies to builds containing [runpod/runpodctl#406](https://github.com/runpod/runpodctl/pull/406)
 (unreleased on top of v3.1.1), on the API-key-bearing surfaces that check their URL before
 sending: REST v2, both GraphQL clients (`internal/api`'s and the exported `api.Query`), the
-log streams (`pod logs`/`serverless logs`), and the model-repo calls (which ride the REST
-client). The invoke client (`RUNPOD_INVOKE_URL`) is **not** in this set — it attaches the key
-but only refuses redirects, so a non-loopback `http://` invoke URL is not caught by the
-plain-http refusal below.
+log streams (`pod logs`/`serverless logs`), and the model-repo calls.
 
 **A non-loopback `http://` API URL is refused** unless the caller opts in with the global
 `--insecure` flag or `RUNPOD_ALLOW_INSECURE_API=1`. `https` always passes, and so does

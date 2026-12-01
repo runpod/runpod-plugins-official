@@ -176,10 +176,12 @@ file in under an alias.
 **Symlinks are contained.** The scan runs before any model or upload session is created
 server-side and fully resolves every entry under `--model-path`. A symlink that resolves
 *outside* that directory is refused with `model-path contains a symlink that points outside
-it: "<name>" resolves to "<target>", outside the model directory (--model-path); ...`; any
-other non-regular entry — a symlinked directory, FIFO, device or socket — is refused with a
-distinct `model-path contains unsupported file type: <path>`. Both refusals are `cli_error`
-and pre-mutation, so nothing was created and there is nothing to clean up.
+it: "<name>" resolves to "<target>", outside the model directory (--model-path); ...`. A
+symlinked directory that resolves *inside* the root is refused with `encountered directory
+"<path>" while collecting files`; any other non-regular entry — a FIFO, device or socket —
+is refused with a distinct `model-path contains unsupported file type: <path>`. All of these
+refusals are `cli_error` and pre-mutation, so nothing was created and there is nothing to
+clean up.
 The symlink refusal's fix hint: copy the real files in (`cp -rL <src> <dst>` or
 `rsync -rL <src>/ <dst>/`) and point `--model-path` at the copy, or point it at a Hugging
 Face snapshot directory (`models--<org>--<name>/snapshots/<rev>`), whose links into the
