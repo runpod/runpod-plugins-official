@@ -134,17 +134,19 @@ For concepts (pods vs serverless, GPU selection, storage), read `../runpod-usage
 | Diagnose a broken/misbehaving pod (0 GPUs, CUDA, crashes, 502s) | **runpod-pod-doctor** |
 | Operate an existing endpoint: jobs, scaling, workers, logs | **runpod-endpoint-ops** |
 | Understand or reduce spend; billing breakdowns | **runpod-cost-audit** |
-| Something the tools may not cover (file transfer, a command inside a Pod, a batch of requests on an endpoint) | [Capability boundaries](#capability-boundaries--state-them-never-fake-them) below |
+| Run a command inside a Pod (setup steps, installs, checks) | `exec-pod`, one command per call; limits in [reference/api-boundary.md](reference/api-boundary.md) |
+| Something the tools may not cover (file transfer, an interactive shell, a batch of requests on an endpoint) | [Capability boundaries](#capability-boundaries--state-them-never-fake-them) below |
 
 ## Capability boundaries — state them, never fake them
 
-This interface manages infra through the Runpod MCP tools. It does NOT do:
-SSH sessions, file transfer to/from pods, local image builds, model downloads
-to volumes, or interactive terminals. When a task needs one of those, say
-that it is not available through these tools and name the lane that does it:
-`runpodctl` for file transfer (`send`/`receive`), SSH key setup, `doctor` setup,
-model cache and model uploads; SSH or the console web terminal for commands inside
-a Pod; the endpoint's `/batch` routes over HTTPS for a batch of requests; the Flash
+This interface manages infra through the Runpod MCP tools, and `exec-pod` runs
+single commands inside a running Pod. It does NOT do: SSH sessions, file
+transfer to/from pods, local image builds, model downloads to volumes, or
+interactive terminals. When a task needs one of those, say that it is not
+available through these tools and name the lane that does it: `runpodctl` for
+file transfer (`send`/`receive`), SSH key setup, `doctor` setup, model cache and
+model uploads; SSH or the console web terminal for an interactive shell, a port
+forward or `scp`/`rsync`; the endpoint's `/batch` routes over HTTPS for a batch of requests; the Flash
 SDK for code-first Serverless deploys; the console for Pod migration. Never
 improvise a fake capability or silently drop that part of the task.
 

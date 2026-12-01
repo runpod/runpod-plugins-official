@@ -36,15 +36,16 @@ rules:
   - id: pod-command-exec.exec-wait-limit
     statement: >
       One exec call waits at most 25 seconds (20 by default). A command still
-      running when the wait ends is stopped, and the result reports `timedOut`
-      with a null exit code. Start long work detached, for example with `nohup`
-      or `tmux`, with its output sent to a file (`nohup cmd > /tmp/job.log 2>&1
-      &`), and poll that file with further calls. A job that keeps the call's
-      output open holds the call to the limit and is stopped with it.
+      running when the wait ends is stopped, except on a sandboxed runtime,
+      where it can keep running. The result reports `timedOut` with a null exit
+      code. Start long work detached, for example with `nohup` or `tmux`, with
+      its output sent to a file (`nohup cmd > /tmp/job.log 2>&1 &`), and poll
+      that file with further calls. A job that keeps the call's output open
+      holds the call to the limit and is stopped with it.
     status: verified
     evidence:
       - { source: live-probe, ref: "POST /v2/pods/{id}/exec with `sleep 30` then a file write, at timeoutSeconds 25 and again with `sleep 8` at 3 (CPU pod, runpod/base:1.0.2-ubuntu2204)", seen: "2026-11-29", note: "Both calls returned timedOut at the limit; the file was never written and no process remained. A `nohup` job and a detached `tmux` session started by exec both ran to completion. timeoutSeconds 26 was refused with a 422." }
-      - { source: public-docs, url: "https://docs.runpod.io/api-reference-v2/pods/run-a-command-in-a-pod", note: "Cited for the wait limit and the timedOut result only. The page says a timed-out command may still be running; the live probe and the host exec watchdog (SIGTERM, then SIGKILL to the process group at the deadline) show it is stopped." }
+      - { source: public-docs, url: "https://docs.runpod.io/api-reference-v2/pods/run-a-command-in-a-pod", note: "Cited for the wait limit and the timedOut result only. The page says a timed-out command may still be running. The live probe and the host exec watchdog (SIGTERM, then SIGKILL to the process group at the deadline) show it is stopped on a standard runtime; on a sandboxed runtime it can keep running, which is the case the page covers." }
 
   - id: pod-command-exec.exec-needs-started-container
     statement: >
