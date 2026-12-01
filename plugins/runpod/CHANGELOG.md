@@ -6,6 +6,13 @@
 All notable changes to the `runpod` plugin are documented here. This project
 follows [Semantic Versioning](https://semver.org/).
 
+## [2.4.1](https://github.com/runpod/runpod-plugins-official/compare/v2.4.0...v2.4.1) (2026-12-01)
+
+
+### Bug Fixes
+
+* update pod-command-exec concept and API boundary for exec-pod ([#138](https://github.com/runpod/runpod-plugins-official/issues/138)) ([b4123b7](https://github.com/runpod/runpod-plugins-official/commit/b4123b7a716b371615bfefb87eedb338e7fb535c))
+
 ## [2.4.0](https://github.com/runpod/runpod-plugins-official/compare/v2.3.0...v2.4.0) (2026-11-30)
 
 
