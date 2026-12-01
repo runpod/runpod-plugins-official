@@ -52,17 +52,19 @@ SKILLS = ROOT / "plugins/runpod/skills"
 # server's verbs; other hyphenated words (flags, most concept ids) never match. Verb-shaped
 # concept ids and skill names are exempted through NOT_TOOLS below.
 VERBS = [
-    *("cancel", "create", "delete", "deploy", "describe", "endpoint", "get", "list"),
-    *("lookup", "pod", "purge", "read", "restart", "retry", "revoke", "run", "runsync"),
-    *("search", "set", "start", "stop", "stream", "update"),
+    *("add", "attach", "cancel", "create", "delete", "deploy", "describe", "detach"),
+    *("endpoint", "exec", "get", "list", "lookup", "pod", "purge", "read", "remove"),
+    *("restart", "retry", "revoke", "run", "runsync", "search", "set", "start", "stop"),
+    *("stream", "update"),
 ]
 TOOL_SHAPE = re.compile(r"`((?:" + "|".join(VERBS) + r")-[a-z0-9]+(?:-[a-z0-9]+)*)(?=[` ])")
 SPEC_KEYS = {"name", "description", "license", "compatibility", "metadata", "allowed-tools"}
 NAME_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 # Concept ids (runpod-usage/concepts/*.yaml) and skill names are never tools, nor is
-# `pod-xyz`, the example pod id in runpodctl/evals/pod-ssh-connect.eval.md.
+# `pod-xyz`, the example pod id in runpodctl/evals/pod-ssh-connect.eval.md, nor
+# `add-concept`, the repo-level skill in .claude/skills/add-concept.
 NOT_TOOLS = (
-    {"pod-xyz"}
+    {"pod-xyz", "add-concept"}
     | {p.stem for p in (SKILLS / "runpod-usage/concepts").glob("*.yaml")}
     | {p.name for p in SKILLS.iterdir() if p.is_dir()}
 )
