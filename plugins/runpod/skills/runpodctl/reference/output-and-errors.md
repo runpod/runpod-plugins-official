@@ -64,7 +64,7 @@ Errors go to **stderr** as a single flat JSON object, and the exit code is
 
 | field | notes |
 | --- | --- |
-| `error` | human-readable message, unwrapped on the REST path. A GraphQL HTTP failure whose body has no extractable message falls back to the **raw body**, which can itself be JSON — so never parse this field, either way |
+| `error` | human-readable message, unwrapped on the REST path. A GraphQL HTTP failure whose body has no extractable message falls back to the **raw body**, which can itself be JSON — so never parse this field, either way. In builds with [runpod/runpodctl#406](https://github.com/runpod/runpodctl/pull/406) (unreleased) the fallback is a redacted excerpt capped at 4 KiB, marked `... (truncated)`; see [error-body excerpts and redaction](#plain-http-refusal-and-redirect-refusal-406) |
 | `code` | stable, lowercase, present on every JSON error (see [plaintext gaps](#plaintext-gaps)) |
 | `status` | HTTP status — only when the failure arrived on a **non-2xx** response (REST *or* GraphQL) |
 | `id` | **v2.9.0+**, only on a failure that left a **created, billing resource** behind — a `create --wait` that timed out or was interrupted. Read it instead of regexing the message: it is the id you need to clean up |
@@ -294,9 +294,67 @@ invocation instead of `exec`.
 | `RUNPOD_GRAPHQL_URL` | `https://api.runpod.io/graphql` | GraphQL control plane (config key `apiUrl`) |
 | `RUNPOD_S3_ACCESS_KEY` / `RUNPOD_S3_SECRET_KEY` | — | S3 API keys for `network-volume upload`/`download` (config keys `s3AccessKey` / `s3SecretKey`). Separate from the API key, which still looks up the volume's data center unless `--data-center-id` is passed |
 | `RUNPOD_INVOKE_URL` | `https://api.runpod.ai/v2` | base for the invoke URLs reported by `serverless create`/`get`/`list`/`update` (config key `invokeUrl`) |
+| `RUNPOD_ALLOW_INSECURE_API` | off | **#406 (unreleased).** a truthy value (`1`, `true`, …) lets a non-loopback `http://` API URL through, sending the API key unencrypted. The matching switch is the global `--insecure` flag. Without the opt-in such a URL is refused before any request; see below |
 
 Set `RUNPOD_API_URL` to the intended REST base, including `/v2`, when targeting a
 different environment. It takes precedence over `restApiUrl` in the config file.
+
+### Plain-http refusal and redirect refusal (#406)
+
+Applies to builds containing [runpod/runpodctl#406](https://github.com/runpod/runpodctl/pull/406)
+(unreleased on top of v3.1.1), on the API-key-bearing surfaces that check their URL before
+sending: REST v2, both GraphQL clients (`internal/api`'s and the exported `api.Query`), the
+log streams (`pod logs`/`serverless logs`), and the model-repo calls.
+
+**A non-loopback `http://` API URL is refused** unless the caller opts in with the global
+`--insecure` flag or `RUNPOD_ALLOW_INSECURE_API=1`. `https` always passes, and so does
+loopback `http` (`localhost` / a `127.0.0.0/8` or `::1` address — the local dev stack),
+since the key never leaves the machine there. The refusal is a plain local validation
+error, so it lands in `cli_error` and must not be retried:
+
+```jsonc
+{"error":"refusing to send the api key over plain http: api url http://<host> is not https; use an https url, or pass --insecure / set RUNPOD_ALLOW_INSECURE_API=1 to allow it","code":"cli_error"}
+```
+
+**Redirects are never followed.** Go replays a redirected POST/PATCH/DELETE as a GET and
+keeps the `Authorization` header on a same-host redirect, so following one can report a
+write as a read or hand the key and body to a different listener. Instead the request
+fails, naming the redirect:
+
+- GraphQL path: `graphql endpoint responded with a redirect; refusing to follow it (check the configured api url)`. It arrives wrapped as a Go URL error, so the fallback classifier labels it **`network_error` — it is still not transient**: a redirect means the configured API URL moved or is wrong. Fix the URL; a retry hits the same refusal.
+- REST path: `api_error` carrying the 3xx `status`, with message `api redirected (status 307) to "https://<host>/<path>"; redirects are not followed` — the echoed Location is already reduced to `scheme://host/path` (query and userinfo stripped), so don't try to recover the full target from it. The log streams (`pod logs`/`serverless logs`, also a REST surface) are the one variant that omits the Location: their message is `api redirected (status 307); redirects are not followed`.
+
+**Response bodies are bounded.** The CLI buffers at most **32 MiB** of any API response
+and fails with `response exceeds 32 MiB limit` rather than silently truncating into
+invalid JSON. What it *echoes* of a general API error body is a redacted excerpt capped at
+**4 KiB** with a `... (truncated)` marker. Only the `model add` upload path narrows an HTML
+storage error page to its `<title>` and first `<h1>`
+([command-reference.md](command-reference.md#upload-hardening-405-406)); a general API HTML
+error body is echoed as the plain 4 KiB redacted excerpt.
+
+### Credentials and presigned URLs in error text (#405)
+
+Builds containing [runpod/runpodctl#405](https://github.com/runpod/runpodctl/pull/405)
+(unreleased) scrub secrets out of error text before it reaches stderr:
+
+- every `http(s)://` URL is reduced to `scheme://host/path` — userinfo, query string and
+  fragment are dropped, so a presigned object-storage URL loses its signature;
+- a signing parameter found outside a well-formed URL keeps its name but loses its value:
+  `X-Amz-Signature`, `X-Amz-Credential`, `X-Amz-Security-Token`, `X-Amz-Algorithm`,
+  `X-Amz-Date`, `X-Amz-Expires`, `X-Amz-SignedHeaders`, `X-Goog-Signature`,
+  `X-Goog-Credential`, `AWSAccessKeyId` and `Signature` all print as `<name>=REDACTED`;
+- bearer tokens, `rpa_…` API keys and the configured API key are masked as `[REDACTED]`;
+- an XML storage error echoes only its allowlisted `<Code>` and `<Message>` elements, each
+  bounded and redacted; the parser keeps whichever of the two it decoded before a malformed
+  token stopped it, so a truncated document still echoes its decoded Code/Message. Every
+  other element — `AWSAccessKeyId`, `StringToSign`, `SignatureProvided`, `CanonicalRequest`
+  and their namespaced or entity/JSON-escaped spellings included — is dropped. A body from
+  which neither allowlisted element decodes (e.g. one carrying only a signing element) is
+  withheld entirely as `unrecognized XML error response`.
+
+This matters most for `model add`: its part and completion URLs are presigned bearer
+credentials. Never extract a URL from error text and replay it — the copy in the error is
+deliberately useless, and the real signature never left the process.
 
 ### REST v1 URLs
 

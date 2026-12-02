@@ -153,6 +153,48 @@ behind.
 `model add` supports upload sessions, versioning, metadata, and private-source credentials.
 Concepts: [model-caching.md](model-caching.md); flags: `runpodctl model add --help`.
 
+### Upload hardening (#405, #406)
+
+Applies to builds containing [runpod/runpodctl#405](https://github.com/runpod/runpodctl/pull/405)
+and [#406](https://github.com/runpod/runpodctl/pull/406), unreleased on top of v3.1.1.
+
+**Sensitive entries are skipped.** The scan leaves `.git`, `.env`, `.env.*`, `.envrc`,
+`.git-credentials` and `.netrc` out of the upload wherever they sit under `--model-path`
+(a `.git` directory counts once), and says so on stderr while the upload still succeeds:
+
+```text
+skipped 3 sensitive entries (.git, .env, .env.*, .envrc, .git-credentials, .netrc) under --model-path; pass --include-hidden to upload them
+```
+
+That notice is the same class as a `warning:`/`note:` line — exit code and stdout are
+unaffected, so gate on the exit code as usual. `--include-hidden` re-includes the skipped
+entries; keep the default unless the task genuinely needs a dotfile uploaded, since
+`.env`, `.envrc` and `.git-credentials` typically hold secrets. The skip also catches an
+entry whose *resolved* path crosses one of these names, so a link cannot carry a skipped
+file in under an alias.
+
+**Symlinks are contained.** The scan runs before any model or upload session is created
+server-side and fully resolves every entry under `--model-path`. A symlink that resolves
+*outside* that directory is refused with `model-path contains a symlink that points outside
+it: "<name>" resolves to "<target>", outside the model directory (--model-path); ...`. A
+symlinked directory that resolves *inside* the root is refused with `encountered directory
+"<path>" while collecting files`; any other non-regular entry — a FIFO, device or socket —
+is refused with a distinct `model-path contains unsupported file type: <path>`. All of these
+refusals are `cli_error` and pre-mutation, so nothing was created and there is nothing to
+clean up.
+The symlink refusal's fix hint: copy the real files in (`cp -rL <src> <dst>` or
+`rsync -rL <src>/ <dst>/`) and point `--model-path` at the copy, or point it at a Hugging
+Face snapshot directory (`models--<org>--<name>/snapshots/<rev>`), whose links into the
+same repository's `blobs/` stay allowed. Directories left by older
+`huggingface-cli download --local-dir` runs link into `~/.cache/huggingface` and are
+refused until copied.
+
+**Errors are scrubbed.** The part and completion URLs of a multipart upload are presigned
+bearer credentials, and every upload error is redacted before it is printed — URLs reduced
+to `scheme://host/path`, signing parameters replaced with `REDACTED`. The same scrub applies
+to echoed API error bodies (size caps and shape: [output-and-errors.md](output-and-errors.md#plain-http-refusal-and-redirect-refusal-406)).
+Never reconstruct a presigned URL from error text for a manual retry.
+
 ## Registry credentials
 
 Prefer `registry create --password-stdin` (needs **v2.11.0+**) for scripts so the credential does not enter the

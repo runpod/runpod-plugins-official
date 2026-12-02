@@ -235,6 +235,13 @@ runpodctl model remove --name "my-model" --owner <owner>     # remove a model
 `--version-status`, and `--credential-reference`/`--credential-type` (for pulling from a
 private source). Run it before relying on exact syntax — it is authoritative.
 
+Builds with [runpod/runpodctl#405](https://github.com/runpod/runpodctl/pull/405) and
+[#406](https://github.com/runpod/runpodctl/pull/406) (unreleased) harden the upload:
+dotfile/secret entries under `--model-path` are skipped unless `--include-hidden`, a
+symlink resolving outside the directory is refused before anything is created, and
+presigned URLs are redacted from error text — details and fixes:
+[command-reference.md](command-reference.md#upload-hardening-405-406).
+
 **Coming from a baked-in model?** The easiest migration is to stop `COPY`-ing weights
 into the image and instead `runpodctl model add --model-path <the same dir you used to
 COPY>`, then reference the uploaded model from the endpoint. This shrinks the image and
