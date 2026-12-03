@@ -6,6 +6,18 @@
 All notable changes to the `runpod` plugin are documented here. This project
 follows [Semantic Versioning](https://semver.org/).
 
+## [2.4.3](https://github.com/runpod/runpod-plugins-official/compare/v2.4.2...v2.4.3) (2026-12-03)
+
+
+### Bug Fixes
+
+* **skills:** address Claude directory review findings ([#148](https://github.com/runpod/runpod-plugins-official/issues/148)) ([5ea9006](https://github.com/runpod/runpod-plugins-official/commit/5ea90063277c0cde8027154b1ba801651ccb5b5a))
+
+
+### Documentation
+
+* **runpodctl:** sync skill with model-upload/API hardening from runpodctl [#405](https://github.com/runpod/runpod-plugins-official/issues/405)/[#406](https://github.com/runpod/runpod-plugins-official/issues/406) ([#144](https://github.com/runpod/runpod-plugins-official/issues/144)) ([c6a899c](https://github.com/runpod/runpod-plugins-official/commit/c6a899c3b85d04d6034f0aeae6e6cfe2546879de))
+
 ## [2.4.2](https://github.com/runpod/runpod-plugins-official/compare/v2.4.1...v2.4.2) (2026-12-01)
 
 
