@@ -3,13 +3,13 @@ lanes: [rest]
 mcp: full
 concepts: [public-endpoint, job]
 status: live-verified
-verified: "2026-07-13"
+verified: "2026-11-30"
 evals: [runpod/evals/public-endpoint-call]
 ---
 
 # Golden path 11 — call a Runpod Public Endpoint (ready hosted model, no deploy)
 
-> **Status:** live-verified 2026-07-13 — native and OpenAI-compatible routes. **Evals:** [public-endpoint-call](../../evals/public-endpoint-call.eval.md). Status key: [golden-paths README](../README.md#status-legend).
+> **Status:** live-verified 2026-11-30 — the `response_format` step (step 4) on 2026-11-30; the native and OpenAI-compatible routes (steps 1-3) on 2026-07-13. **Evals:** [public-endpoint-call](../../evals/public-endpoint-call.eval.md). Status key: [golden-paths README](../README.md#status-legend).
 
 **Goal:** from "I just need a model's output, not my own infrastructure", call a
 **Runpod Public Endpoint** — a hosted, pre-deployed model you invoke with only your API
@@ -58,7 +58,7 @@ Each model is a fixed slug you invoke at `https://api.runpod.ai/v2/<slug>/runsyn
 | --- | --- | --- |
 | **Image** | `black-forest-labs-flux-1-schnell`, `black-forest-labs-flux-1-dev`, `qwen-image`, `z-image-turbo` | $0.0024–$0.24 / MP or / image |
 | **Video** | `wan-2-5`, `kling-v2-1`, `seedance-1-5-pro`, `sora-2` | $0.10–$2.25 per clip / second |
-| **Text (LLM)** | `qwen3-32b-awq`, `granite-4` | $10.00 / 1M tokens |
+| **Text (LLM)** | `qwen3-32b-awq`, `granite-4-0-h-small` | $10.00 / 1M tokens |
 | **Audio (TTS)** | `chatterbox-turbo`, `minimax-speech` | $0.001 / s, $0.05 / 1K chars |
 
 The cheapest thing to prove live is a **tiny text request** (a handful of tokens costs a
@@ -123,6 +123,42 @@ JOB=$(curl -s -X POST "https://api.runpod.ai/v2/wan-2-5/run" \
 curl -s "https://api.runpod.ai/v2/wan-2-5/status/$JOB" -H "Authorization: Bearer $RUNPOD_API_KEY"
 ```
 
+### 4. Need JSON your code parses? Set `response_format`
+On the OpenAI-compatible route, `response_format` makes a text model return parseable
+JSON. Without it, models sometimes wrap the JSON in a ```` ```json ```` fence and a plain
+`json.loads` fails. Two modes:
+
+- `{"type": "json_object"}` returns a JSON object whose keys the model picks.
+- `{"type": "json_schema", "json_schema": {"name": ..., "strict": true, "schema": {...}}}`
+  constrains generation to the schema: `required`, `additionalProperties: false`, `enum`,
+  string `minLength`/`maxLength`, array `minItems`/`maxItems`.
+
+Both modes are live-verified on GLM-5.3 (`b1dd8hy2hqo1nb`, model `glm-5.3`),
+`granite-4-0-h-small` and `qwen3-32b-awq` (2026-11-30).
+For any other text model, run the contradiction check below before you rely on it.
+```bash
+curl -s -X POST "https://api.runpod.ai/v2/qwen3-32b-awq/openai/v1/chat/completions" \
+  -H "Authorization: Bearer $RUNPOD_API_KEY" -H "Content-Type: application/json" \
+  -d '{"model":"Qwen/Qwen3-32B-AWQ",
+       "messages":[{"role":"user","content":"Return JSON with a short title, the sentiment (positive, negative, or mixed), and 1-3 tags for this review: The battery lasts all day, but the charger stopped working after a week."}],
+       "response_format":{"type":"json_schema","json_schema":{"name":"review","strict":true,"schema":{
+         "type":"object",
+         "properties":{"title":{"type":"string","maxLength":60},
+                       "sentiment":{"type":"string","enum":["positive","negative","mixed"]},
+                       "tags":{"type":"array","items":{"type":"string"},"minItems":1,"maxItems":3}},
+         "required":["title","sentiment","tags"],"additionalProperties":false}}},
+       "max_tokens":2000}' | jq -r '.choices[0].message.content'
+```
+Observed (real, 2026-11-13; the same request returned schema-conforming JSON again on 2026-11-30):
+```json
+{"sentiment":"mixed","tags":["battery life","charger"],"title":"Good Battery Life, Faulty Charger"}
+```
+**Contradiction check** (how to tell enforcement from a model that merely complied): ask
+the prompt for different keys than the schema requires (e.g. prompt says `headline`/`body`,
+schema requires `title`/`summary` plus an `enum` the prompt never mentions). If the reply
+still matches the schema, the endpoint constrains decoding. On GLM-5.3, Granite and Qwen it did,
+every run; a string capped at `maxLength: 60` came back cut at exactly 60 characters.
+
 ## Verify it works (the actual test + observed output)
 Green = a `COMPLETED` job carrying real model output and a non-zero `output.cost`. Two
 live checks confirmed the path end to end:
@@ -162,10 +198,19 @@ polls your own endpoints works unchanged against Public Endpoints.
    their exact slug (e.g. `qwen3-32b-awq`, `black-forest-labs-flux-1-schnell`). No hosted
    model for your case ⇒ self-deploy ([05](../05-model-to-endpoint-pipeline/README.md) /
    [09](../09-custom-serverless-dev-loop/README.md)).
+8. **`response_format` shapes the JSON; the prompt still decides the content.** When the
+   prompt and schema disagree, the output is valid JSON full of filler ("The quick brown
+   fox…"). Describe the same shape in the prompt. With `json_object`, the prompt must also
+   ask for JSON: a prose prompt made Qwen return `{}` or whitespace until `max_tokens`.
+9. **Constrained output has its own quirks.** `maxLength` cuts a string mid-word rather
+   than making it shorter, so ask for the length in the prompt and set the cap above it.
+   `json_schema` replies list keys alphabetically, not in schema order. Check numeric
+   `minimum`/`maximum` in your own code after parsing.
 
 ## Cost & cleanup
-- **Total spend for this live verification: ~$0.0025** (three text calls: $0.0011 +
-  $0.00113 + $0.00024).
+- **Total spend for the 2026-07-13 verification of steps 1-3: ~$0.0025** (three text calls:
+  $0.0011 + $0.00113 + $0.00024). The step 4 `response_format` probes are short text
+  calls billed the same way, per output token.
 - **Nothing to clean up.** This path creates **no endpoint, template, volume, or pod** —
   there is no resource to delete and nothing accrues idle cost. That absence of cleanup is
   the whole point of the path.
