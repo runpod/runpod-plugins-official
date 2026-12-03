@@ -3,13 +3,13 @@ lanes: [rest]
 mcp: full
 concepts: [public-endpoint, job]
 status: live-verified
-verified: "2026-07-13"
+verified: "2026-11-30"
 evals: [runpod/evals/public-endpoint-call]
 ---
 
 # Golden path 11 — call a Runpod Public Endpoint (ready hosted model, no deploy)
 
-> **Status:** live-verified 2026-07-13 — native and OpenAI-compatible routes. **Evals:** [public-endpoint-call](../../evals/public-endpoint-call.eval.md). Status key: [golden-paths README](../README.md#status-legend).
+> **Status:** live-verified 2026-11-30 — the `response_format` step (step 4) on 2026-11-30; the native and OpenAI-compatible routes (steps 1-3) on 2026-07-13. **Evals:** [public-endpoint-call](../../evals/public-endpoint-call.eval.md). Status key: [golden-paths README](../README.md#status-legend).
 
 **Goal:** from "I just need a model's output, not my own infrastructure", call a
 **Runpod Public Endpoint** — a hosted, pre-deployed model you invoke with only your API
@@ -58,7 +58,7 @@ Each model is a fixed slug you invoke at `https://api.runpod.ai/v2/<slug>/runsyn
 | --- | --- | --- |
 | **Image** | `black-forest-labs-flux-1-schnell`, `black-forest-labs-flux-1-dev`, `qwen-image`, `z-image-turbo` | $0.0024–$0.24 / MP or / image |
 | **Video** | `wan-2-5`, `kling-v2-1`, `seedance-1-5-pro`, `sora-2` | $0.10–$2.25 per clip / second |
-| **Text (LLM)** | `qwen3-32b-awq`, `granite-4` | $10.00 / 1M tokens |
+| **Text (LLM)** | `qwen3-32b-awq`, `granite-4-0-h-small` | $10.00 / 1M tokens |
 | **Audio (TTS)** | `chatterbox-turbo`, `minimax-speech` | $0.001 / s, $0.05 / 1K chars |
 
 The cheapest thing to prove live is a **tiny text request** (a handful of tokens costs a
@@ -149,7 +149,7 @@ curl -s -X POST "https://api.runpod.ai/v2/qwen3-32b-awq/openai/v1/chat/completio
          "required":["title","sentiment","tags"],"additionalProperties":false}}},
        "max_tokens":2000}' | jq -r '.choices[0].message.content'
 ```
-Observed (real, 2026-11-13):
+Observed (real, 2026-11-13; the same request returned schema-conforming JSON again on 2026-11-30):
 ```json
 {"sentiment":"mixed","tags":["battery life","charger"],"title":"Good Battery Life, Faulty Charger"}
 ```
@@ -208,8 +208,9 @@ polls your own endpoints works unchanged against Public Endpoints.
    `minimum`/`maximum` in your own code after parsing.
 
 ## Cost & cleanup
-- **Total spend for this live verification: ~$0.0025** (three text calls: $0.0011 +
-  $0.00113 + $0.00024).
+- **Total spend for the 2026-07-13 verification of steps 1-3: ~$0.0025** (three text calls:
+  $0.0011 + $0.00113 + $0.00024). The step 4 `response_format` probes are short text
+  calls billed the same way, per output token.
 - **Nothing to clean up.** This path creates **no endpoint, template, volume, or pod** —
   there is no resource to delete and nothing accrues idle cost. That absence of cleanup is
   the whole point of the path.
