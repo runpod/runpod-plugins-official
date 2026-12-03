@@ -10,7 +10,6 @@ description: >-
   rules on which resources you may change, and defers to runpodctl for the
   terminal, file transfer, and SSH setup; template project and Hub listing authoring
   routes to runpod-build-template.
-allowed-tools: Bash(claude mcp:*)
 compatibility: Linux, macOS, Windows
 metadata:
   author: runpod
