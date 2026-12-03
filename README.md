@@ -27,7 +27,7 @@ Gemini, opencode, +more). The first line is all you need; drop any others you wo
 npx skills add runpod/runpod-plugins-official # the skills — any agent (essential)
 curl -fsSL https://cli.runpod.net | sudo bash       # runpodctl — infra CLI (or: brew install runpod/runpodctl/runpodctl)
 pip install "runpod>=2.0.0"                   # Runpod SDK + rp CLI — deploy your own code (optional; flash lane)
-npx @runpod/mcp-server@latest add            # hosted MCP server — guided setup, OAuth (optional)
+npx @runpod/mcp-server@5.1.0 add             # hosted MCP server — guided setup, OAuth (optional)
 ```
 
 Then authenticate — one API key covers everything (from
@@ -107,11 +107,11 @@ extension docs). For these clients, add the **MCP server** yourself — the guid
 installer configures most agents:
 
 ```bash
-npx @runpod/mcp-server@latest add     # detects your agent + sets up the hosted MCP (OAuth)
+npx @runpod/mcp-server@5.1.0 add      # detects your agent + sets up the hosted MCP (OAuth)
 ```
 
-See [`runpod-mcp/SKILL.md`](plugins/runpod/skills/runpod-mcp/SKILL.md) for hosted vs
-local (stdio) MCP setup and all client options.
+See [`runpod-mcp/SKILL.md`](plugins/runpod/skills/runpod-mcp/SKILL.md) for hosted MCP setup
+and all client options. Local (stdio) setup is in the [Runpod docs](https://docs.runpod.io/get-started/mcp-servers#local-server-api-key).
 
 ## Authentication
 
@@ -138,7 +138,7 @@ Auth is needed in **two places**, and **one Runpod API key covers both**:
        --header "Authorization: Bearer $RUNPOD_API_KEY"
      ```
 
-Codex and local-stdio MCP variants are in [`runpod-mcp`](plugins/runpod/skills/runpod-mcp/SKILL.md).
+The Codex variant is in [`runpod-mcp`](plugins/runpod/skills/runpod-mcp/SKILL.md); local-stdio setup is in the [Runpod docs](https://docs.runpod.io/get-started/mcp-servers#local-server-api-key).
 Companion CLIs (`hf`, `docker`, `gh`, `aws`) use their own credentials — see
 [`runpod-companion-clis`](plugins/runpod/skills/runpod-companion-clis/SKILL.md). If nothing is set up, the
 `runpod` skill detects it and walks you through this.

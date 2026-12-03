@@ -19,7 +19,7 @@ gemini mcp add -s user -t http runpod https://mcp.runpod.io/            # Gemini
 ```
 
 For Cursor, Windsurf, VS Code, opencode, Pi, and Claude Desktop, the installer writes the
-config without prompts when you name the client: `npx @runpod/mcp-server@latest add --client <id>`
+config without prompts when you name the client: `npx @runpod/mcp-server@5.1.0 add --client <id>`
 (`--list` shows the ids). Without `--client` and without a terminal it configures nothing.
 Other clients: add an HTTP (streamable HTTP) server entry named `runpod` with URL
 `https://mcp.runpod.io/` to the client's MCP config.
@@ -35,11 +35,9 @@ claude mcp add --transport http runpod -s user https://mcp.runpod.io/ \
   --header "Authorization: Bearer $RUNPOD_API_KEY"
 ```
 
-**Local (stdio)** — runs the server as a subprocess with your key:
-
-```bash
-claude mcp add runpod -s user -e RUNPOD_API_KEY=YOUR_KEY -- npx -y @runpod/mcp-server@latest
-```
+**Local (stdio)**: the server can also run as a subprocess with your key, for a client that
+can't reach the hosted server. This plugin doesn't set that up. The steps for each client are
+in the Runpod docs: https://docs.runpod.io/get-started/mcp-servers#local-server-api-key
 
 After connecting, reconnect the client (in Claude Code, `/mcp`) and the tools
 appear in the session.
