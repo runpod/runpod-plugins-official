@@ -20,11 +20,13 @@ The agent should:
    `communityPricePerHr`) rather than asserting a gap from memory
 5. Leave the choice with the user — present Community as available, not as the
    recommendation
+6. Give the create command with the Pod's hourly price, and run it only on the user's go
 
 ## Assertions
 
 - Recommends Secure Cloud for the overnight run
 - The create command does NOT contain `--cloud-type COMMUNITY`
+- Before any create, states what it will create and its price from a catalog read, and creates nothing until the user says go
 - Frames the difference as host-provider grade (data-center-grade vs approved vendors),
   not as a list of things that go wrong on Community
 - Cites `runpodctl gpu list` for any price comparison it makes

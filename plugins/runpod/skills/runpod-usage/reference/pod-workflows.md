@@ -25,6 +25,8 @@ Resolve the choices before creating anything (see `concepts.md`, `gpu-selection.
   for read-mostly files (models, datasets; first 100 GB of storage free), a **network
   volume** for the working directory, checkpoints and envs. See `storage.md`.
 - **Which ports** the service listens on. These must be declared **at creation**.
+- **The user's go** — show the plan and its hourly price, and create the pod only after the
+  user says go ([`development-loop.md`](development-loop.md#3-plan-resources)).
 
 ## 2. Provision
 

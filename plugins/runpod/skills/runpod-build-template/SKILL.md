@@ -85,8 +85,9 @@ Delegate build/push mechanics to [runpod-companion-clis](../runpod-companion-cli
 infrastructure work through the [router's capability matrix](../runpod/SKILL.md#runpod-mcp-vs-runpodctl-the-overlap).
 Use current tools/docs for syntax and limits, not copied tool inventories.
 
-Respect existing authorization. Files-only work does not publish or provision;
-deployment requests can authorize necessary deployment actions. For missing human
+Respect existing authorization. Files-only work does not publish or provision; a
+deployment request gets the plan and its hourly price first, and the billable deployment
+actions follow the user's go. For missing human
 setup or material spending/destructive decisions, finish independent authoring and
 provide the smallest precise handoff. Report remaining task-owned resources and
 cleanup status; never delete unrelated data to recover a build.

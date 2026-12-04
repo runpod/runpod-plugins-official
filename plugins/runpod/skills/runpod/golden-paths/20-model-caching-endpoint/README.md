@@ -144,8 +144,8 @@ Results from the 2026-07-15 live run (worker logs read via the Runpod MCP `strea
 - **A tier that can't serve you fails quietly.** If the shared per-data-center copy is
   unusable, there's no error — you just fall back to per-host downloads and it feels
   slower. Don't chase it as a bug.
-- **No published list of model-cache regions.** Don't tell a user which regions support
-  it. Check which data centers offer network volumes (`list-data-centers` →
+- **No published list of model-cache regions.** Say so rather than naming regions that
+  support it. Check which data centers offer network volumes (`list-data-centers` →
   `networkVolumeTypes`) as the list to check, then deploy and measure.
 - **Measure your own endpoint.** This is beta and doesn't behave identically for every
   account or host — someone else's benchmark says little about yours.
