@@ -18,9 +18,10 @@ codex mcp add runpod --url https://mcp.runpod.io/                       # Codex 
 gemini mcp add -s user -t http runpod https://mcp.runpod.io/            # Gemini CLI
 ```
 
-For Cursor, Windsurf, VS Code, opencode, Pi, and Claude Desktop, the installer writes the
-config without prompts when you name the client: `npx @runpod/mcp-server@5.1.0 add --client <id>`
-(`--list` shows the ids). Without `--client` and without a terminal it configures nothing.
+For Cursor, Windsurf, VS Code, opencode, Pi, and Claude Desktop, the Runpod MCP installer writes
+the config without prompts when you name the client with `--client <id>` (`--list` shows the ids).
+Without `--client` and without a terminal it configures nothing. The installer command is in the
+Runpod docs: https://docs.runpod.io/get-started/mcp-servers#hosted-server-recommended
 Other clients: add an HTTP (streamable HTTP) server entry named `runpod` with URL
 `https://mcp.runpod.io/` to the client's MCP config.
 
