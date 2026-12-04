@@ -4,12 +4,13 @@ description: >-
   Manage Runpod infrastructure through the connected Runpod MCP server's tool
   calls (pods, serverless endpoints and jobs, templates, network volumes,
   registry credentials, secrets, clusters, the GPU/CPU catalog, and billing),
-  and connect the hosted server when it is missing. Load it
+  and connect the server when it is missing (hosted or local npx). Load it
   before the first Runpod MCP tool call of a request: it routes the task to the
   journey skill that carries the procedure, owns the answer contract and the
   rules on which resources you may change, and defers to runpodctl for the
   terminal, file transfer, and SSH setup; template project and Hub listing authoring
   routes to runpod-build-template.
+allowed-tools: Bash(claude mcp:*)
 compatibility: Linux, macOS, Windows
 metadata:
   author: runpod
@@ -44,7 +45,7 @@ With a user present, connect the hosted server with **OAuth** ("Sign in with Run
 claude mcp add --transport http runpod -s user https://mcp.runpod.io/
 ```
 
-OAuth signs in the MCP only. When a task later needs runpodctl or flash, get a `RUNPOD_API_KEY` at that point. With no user in the loop, or a client whose OAuth callback the server rejects (`redirect_uri is not allowed`), send the key as a header instead: `--header "Authorization: Bearer $RUNPOD_API_KEY"`. Local **stdio** setup isn't done by this plugin; it's in the Runpod docs: https://docs.runpod.io/get-started/mcp-servers#local-server-api-key. Other clients and the key-vs-OAuth tradeoff: **[reference/connect.md](reference/connect.md)**. After connecting, reconnect the client (in Claude Code, `/mcp`) so the tools load.
+OAuth signs in the MCP only. When a task later needs runpodctl or flash, get a `RUNPOD_API_KEY` at that point. With no user in the loop, or a client whose OAuth callback the server rejects (`redirect_uri is not allowed`), send the key as a header instead: `--header "Authorization: Bearer $RUNPOD_API_KEY"`. Local **stdio** runs the server as a subprocess with your key. Other clients and the key-vs-OAuth tradeoff: **[reference/connect.md](reference/connect.md)**. After connecting, reconnect the client (in Claude Code, `/mcp`) so the tools load.
 
 **Verify it's live (do this before relying on MCP):** in Claude Code run `/mcp`.
 `runpod` should show **Connected**, not *Needs authentication* (if it's the latter,

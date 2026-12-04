@@ -65,10 +65,9 @@ rules:
 
   - id: runpodctl.https-install
     statement: >
-      Install runpodctl with the steps in the Runpod docs
-      (https://docs.runpod.io/runpodctl/overview#install-runpod-cli-locally).
-      The install script is served from cli.runpod.net: fetch it with an
-      explicit HTTPS URL and keep certificate verification enabled.
+      Fetch the install script with `curl -fsSL https://cli.runpod.net` and pipe
+      it to `sudo bash`. Use an explicit HTTPS URL and keep certificate
+      verification enabled.
     status: documented
     evidence:
       - { source: skill, path: plugins/runpod/skills/runpodctl/SKILL.md, note: Install command. }
