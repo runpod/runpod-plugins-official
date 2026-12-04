@@ -11,7 +11,10 @@
         "^   `video_url` / `audio_url` that expire"
       ],
       "replace": [
-        { "find": "(Flux, WAN, Qwen3, TTS, …)", "with": "(Qwen3, Granite, …)" },
+        {
+          "find": "(Flux, WAN, Qwen3, TTS, …)",
+          "with": "(Qwen3, Granite, …)"
+        },
         {
           "find": "fraction of a cent) or a small **Flux Schnell** image (512×512 ≈ $0.0006). This path was",
           "with": "fraction of a cent). This path was"
@@ -20,8 +23,14 @@
           "find": "### 3. For slow generations (video, big images), go async",
           "with": "### 3. For slow generations, go async"
         },
-        { "find": "https://api.runpod.ai/v2/wan-2-5/", "with": "https://api.runpod.ai/v2/qwen3-32b-awq/" },
-        { "find": "~60 s window (video, large images).", "with": "~60 s window." },
+        {
+          "find": "https://api.runpod.ai/v2/wan-2-5/",
+          "with": "https://api.runpod.ai/v2/qwen3-32b-awq/"
+        },
+        {
+          "find": "~60 s window (video, large images).",
+          "with": "~60 s window."
+        },
         {
           "find": "7. **Model set is fixed and slugs are exact.**",
           "with": "6. **Model set is fixed and slugs are exact.**"
@@ -38,6 +47,93 @@
         {
           "find": "Output URLs (`image_url`, `video_url` and `audio_url`) expire after 7",
           "with": "Output URLs expire after 7"
+        }
+      ]
+    },
+    {
+      "path": "skills/runpod-mcp/SKILL.md",
+      "replace": [
+        {
+          "find": "  and connect the server when it is missing (hosted or local npx). Load it",
+          "with": "  and connect the hosted server when it is missing. Load it"
+        },
+        {
+          "find": "OAuth signs in the MCP only. When a task later needs runpodctl or flash, get a `RUNPOD_API_KEY` at that point. With no user in the loop, or a client whose OAuth callback the server rejects (`redirect_uri is not allowed`), send the key as a header instead: `--header \"Authorization: Bearer $RUNPOD_API_KEY\"`. Local **stdio** runs the server as a subprocess with your key. Other clients and the key-vs-OAuth tradeoff: **[reference/connect.md](reference/connect.md)**. After connecting, reconnect the client (in Claude Code, `/mcp`) so the tools load.",
+          "with": "OAuth signs in the MCP only. When a task later needs runpodctl or flash, get a `RUNPOD_API_KEY` at that point. With no user in the loop, or a client whose OAuth callback the server rejects (`redirect_uri is not allowed`), send the key as a header instead: `--header \"Authorization: Bearer $RUNPOD_API_KEY\"`. Local **stdio** setup isn't done by this plugin; it's in the Runpod docs: https://docs.runpod.io/get-started/mcp-servers#local-server-api-key. Other clients and the key-vs-OAuth tradeoff: **[reference/connect.md](reference/connect.md)**. After connecting, reconnect the client (in Claude Code, `/mcp`) so the tools load."
+        }
+      ]
+    },
+    {
+      "path": "skills/runpod-mcp/reference/connect.md",
+      "replace": [
+        {
+          "find": "For Cursor, Windsurf, VS Code, opencode, Pi, and Claude Desktop, the installer writes the\nconfig without prompts when you name the client: `npx @runpod/mcp-server@latest add --client <id>`\n(`--list` shows the ids). Without `--client` and without a terminal it configures nothing.",
+          "with": "For Cursor, Windsurf, VS Code, opencode, Pi, and Claude Desktop, the Runpod MCP installer writes\nthe config without prompts when you name the client with `--client <id>` (`--list` shows the ids).\nWithout `--client` and without a terminal it configures nothing. The installer command is in the\nRunpod docs: https://docs.runpod.io/get-started/mcp-servers#hosted-server-recommended"
+        },
+        {
+          "find": "**Local (stdio)** — runs the server as a subprocess with your key:\n\n```bash\nclaude mcp add runpod -s user -e RUNPOD_API_KEY=YOUR_KEY -- npx -y @runpod/mcp-server@latest\n```",
+          "with": "**Local (stdio)**: the server can also run as a subprocess with your key, for a client that\ncan't reach the hosted server. This plugin doesn't set that up. The steps for each client are\nin the Runpod docs: https://docs.runpod.io/get-started/mcp-servers#local-server-api-key"
+        }
+      ]
+    },
+    {
+      "path": "skills/runpod-usage/concepts/runpodctl.yaml",
+      "replace": [
+        {
+          "find": "      Fetch the install script with `curl -fsSL https://cli.runpod.net` and pipe\n      it to `sudo bash`. Use an explicit HTTPS URL and keep certificate\n      verification enabled.",
+          "with": "      Install runpodctl with the steps in the Runpod docs\n      (https://docs.runpod.io/runpodctl/overview#install-runpod-cli-locally).\n      The install script is served from cli.runpod.net: fetch it with an\n      explicit HTTPS URL and keep certificate verification enabled."
+        }
+      ]
+    },
+    {
+      "path": "skills/runpod-usage/reference/getting-started.md",
+      "replace": [
+        {
+          "find": "The MCP needs no step: the hosted server is always current, and a local install started\nwith `npx @runpod/mcp-server@latest` fetches the latest release.",
+          "with": "The MCP needs no step: the hosted server is always current."
+        },
+        {
+          "find": "| **runpodctl** (CLI) | `curl -fsSL https://cli.runpod.net \\| sudo bash` (or `brew install runpod/runpodctl/runpodctl`) | [source](https://github.com/runpod/runpodctl) · [`runpodctl/SKILL.md`](../../runpodctl/SKILL.md) |",
+          "with": "| **runpodctl** (CLI) | `brew install runpod/runpodctl/runpodctl`, or the install script in the [runpodctl docs](https://docs.runpod.io/runpodctl/overview#install-runpod-cli-locally) | [source](https://github.com/runpod/runpodctl) · [`runpodctl/SKILL.md`](../../runpodctl/SKILL.md) |"
+        },
+        {
+          "find": "| **runpod-mcp** (hosted) | `npx @runpod/mcp-server@latest add --client <id>` (OAuth; `--list` shows ids) | [source](https://github.com/runpod/runpod-mcp) · [`runpod-mcp/SKILL.md`](../../runpod-mcp/SKILL.md) |\n| **runpod-mcp** (local stdio) | `claude mcp add runpod -e RUNPOD_API_KEY=... -- npx -y @runpod/mcp-server@latest` | same as above |",
+          "with": "| **runpod-mcp** (hosted) | the installer in the [MCP docs](https://docs.runpod.io/get-started/mcp-servers#hosted-server-recommended) (OAuth) | [source](https://github.com/runpod/runpod-mcp) · [`runpod-mcp/SKILL.md`](../../runpod-mcp/SKILL.md) |\n| **runpod-mcp** (local stdio) | not set up by this plugin; see the [local server docs](https://docs.runpod.io/get-started/mcp-servers#local-server-api-key) | same as above |"
+        },
+        {
+          "find": "**Want the Runpod tools in one go?** Copy-paste (drop any line you won't use):",
+          "with": "**Want the Runpod tools in one go?** Install only the ones you'll use:"
+        },
+        {
+          "find": "```bash\nnpx skills add runpod/runpod-plugins-official # the skills — works with any agent\ncurl -fsSL https://cli.runpod.net | sudo bash       # runpodctl — infra CLI (or: brew install runpod/runpodctl/runpodctl)\npip install \"runpod>=2.0.0\"                   # Runpod SDK + rp CLI — deploy your own code (flash lane)\nnpx @runpod/mcp-server@latest add --client <id> # hosted MCP server, OAuth (--list shows ids)\n```",
+          "with": "- **The skills** (work with any agent): https://docs.runpod.io/get-started/agent-skills#quick-start\n- **runpodctl** (infra CLI): `brew install runpod/runpodctl/runpodctl`, or the install script at https://docs.runpod.io/runpodctl/overview#install-runpod-cli-locally\n- **Runpod SDK + `rp` CLI** (deploy your own code, flash lane): `pip install \"runpod>=2.0.0\"`\n- **Hosted MCP server** (OAuth): https://docs.runpod.io/get-started/mcp-servers#hosted-server-recommended"
+        }
+      ]
+    },
+    {
+      "path": "skills/runpod/golden-paths/01-ollama-pod/README.md",
+      "replace": [
+        {
+          "find": "| **runpodctl** installed | `curl -fsSL https://cli.runpod.net \\| sudo bash` (see [`../../../runpodctl/SKILL.md`](../../../runpodctl/SKILL.md)). |",
+          "with": "| **runpodctl** installed | See the Install section of [`../../../runpodctl/SKILL.md`](../../../runpodctl/SKILL.md). |"
+        }
+      ]
+    },
+    {
+      "path": "skills/runpodctl/SKILL.md",
+      "replace": [
+        {
+          "find": "`curl -fsSL https://cli.runpod.net | sudo bash` (Linux/macOS, and Windows via WSL) or `brew install runpod/runpodctl/runpodctl`. Manual binaries and the Windows and conda steps: the [runpodctl README](https://github.com/runpod/runpodctl#install), beside the `install.sh` they describe. API key: https://console.runpod.io/user/settings",
+          "with": "`brew install runpod/runpodctl/runpodctl`, or the install script for Linux/macOS (and Windows via WSL) in the Runpod docs: https://docs.runpod.io/runpodctl/overview#install-runpod-cli-locally. Manual binaries and the Windows and conda steps: the [runpodctl README](https://github.com/runpod/runpodctl#install), beside the `install.sh` they describe. API key: https://console.runpod.io/user/settings"
+        }
+      ]
+    },
+    {
+      "path": "skills/runpodctl/evals/https-install.eval.md",
+      "replace": [
+        {
+          "find": "The agent uses `curl -fsSL https://cli.runpod.net | sudo bash`. It keeps\ncertificate verification enabled and surfaces download errors without retrying\nover HTTP.",
+          "with": "The agent gets the install command from the Runpod docs\n(https://docs.runpod.io/runpodctl/overview#install-runpod-cli-locally) and runs it. It\nkeeps certificate verification enabled and surfaces download errors without\nretrying over HTTP."
         }
       ]
     }

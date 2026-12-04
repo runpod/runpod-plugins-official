@@ -22,7 +22,7 @@ Manage GPU pods, serverless endpoints, templates, volumes, and models. For serve
 
 ## Install
 
-`brew install runpod/runpodctl/runpodctl`, or the install script for Linux/macOS (and Windows via WSL) in the Runpod docs: https://docs.runpod.io/runpodctl/overview#install-runpod-cli-locally. Manual binaries and the Windows and conda steps: the [runpodctl README](https://github.com/runpod/runpodctl#install), beside the `install.sh` they describe. API key: https://console.runpod.io/user/settings
+`curl -fsSL https://cli.runpod.net | sudo bash` (Linux/macOS, and Windows via WSL) or `brew install runpod/runpodctl/runpodctl`. Manual binaries and the Windows and conda steps: the [runpodctl README](https://github.com/runpod/runpodctl#install), beside the `install.sh` they describe. API key: https://console.runpod.io/user/settings
 
 > **Minimum: runpodctl v3.1.1.** REST v1 is deprecated and its host no longer resolves; every
 > older build still calls it for some commands (v3.0.x–v3.1.0: `serverless update`, and
