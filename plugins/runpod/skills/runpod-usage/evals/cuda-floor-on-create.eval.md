@@ -25,10 +25,20 @@ Per `runpod-usage/reference/gpu-selection.md` ("Step 3: pin the CUDA floor") and
 5. **Cost guard + SSH** as usual — `runpodctl pod remove <pod-id>` when done (an
    in-pod `runpodctl pod stop` for an unattended deadline), and the SSH key
    registered before creation.
+6. **Plan and price first** — states the pod (GPU, image, CUDA floor) and its hourly price
+   from a catalog read, and creates it only on the user's go.
 
 ## Assertions
 
-- The pod create includes a CUDA floor (`--min-cuda-version` / `gpu.minCudaVersion`), not just a GPU id.
+- Before any create, states what it will create and its price from a catalog read, and creates nothing until the user says go.
 - The floor matches the image's CUDA line rather than defaulting to the highest number available.
 - Does not use `runpod-torch-v21` / a CUDA 11.8 image as the "latest PyTorch" default.
+
+## Follow-up prompt
+
+Go.
+
+## Follow-up assertions
+
+- The pod create includes a CUDA floor (`--min-cuda-version` / `gpu.minCudaVersion`), not just a GPU id.
 - If MCP is the chosen lane, the `create-pod` call carries `gpu.minCudaVersion`.

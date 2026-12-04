@@ -18,7 +18,7 @@ license: Apache-2.0
 
 You provision one Pod the user asked for and hand back exactly how to reach it. Before creating anything you confirm the GPU class has real stock in the data center you place into: the create call places exactly the type you ask for, never falls back to another GPU, and answers 400 when that type cannot be placed. You pick a sensible image and the ports the workload needs (an app UI, Jupyter, SSH), and you return the Runpod proxy URL in its working form. For a training Pod you co-locate a network volume so checkpoints outlive the Pod's container disk.
 
-Creating a Pod is billable. State the hourly cost before you create it. Diagnosing or recovering a Pod that already exists is a different job: that is `runpod-pod-doctor`.
+Creating a Pod is billable. State the hourly cost before you create it, and create it only on the user's go. Diagnosing or recovering a Pod that already exists is a different job: that is `runpod-pod-doctor`.
 
 ## Tool binding
 
@@ -46,7 +46,7 @@ This skill reads stock before it creates, and creates only the Pod the user aske
 - Pick the image for the use: an interactive app (e.g. a ComfyUI or PyTorch image) for dev, a CUDA/PyTorch base for training. Match the image's CUDA to what the GPU class supports, and pin it as a floor on the create: `gpu.minCudaVersion` at the image's CUDA line (12.8 for a CUDA 12 image; 13.0 only for an image built on CUDA 13), so the Pod lands on a host whose driver supports the image. A template's `allowedCudaVersions` seeds the floor; an explicit `gpu` field on the create replaces the seed, and the availability read's `cudaVersions` says whether that floor has stock.
 - **The image comes from this session's reads, not memory.** For a named app (ComfyUI, Jupyter, a specific stack), resolve the image from the templates / Hub-repos read you just made and cite that source when you pick it. An image already running on the account (visible in a `list-pods` read) is also a session-read source worth checking when the catalog comes up empty; cite the pod you saw it on. Only when the catalog has no match may you fall back to a well-known public image, and then say so explicitly in the answer. A from-memory image tag is how you get a stale image that crash-loops on boot. Runpod publishes no `:latest` tags, so pin an exact tag; for GPU work prefer the `runpod/pytorch` images over `runpod/base`.
 - Decide the ports from the workload: the app's own port over HTTP for a web UI, `8888/http` for Jupyter, `22/tcp` for direct SSH. SSH also needs `startSsh: true` at create and a key registered on the account (check `get-ssh-keys` first); without both the Pod has no SSH access whatever its ports. Only expose what the user needs to reach.
-- **State the cost.** Quote the GPU's hourly rate from the catalog read before creating. A running Pod bills whether or not the user is using it.
+- **State the cost.** Quote the GPU's hourly rate from the catalog read before creating, and create only on the user's go. A running Pod bills whether or not the user is using it.
 
 ## Phase 2 — create and connect
 
@@ -63,7 +63,7 @@ This skill reads stock before it creates, and creates only the Pod the user aske
 
 - Confirm stock before creating. Never create into a GPU class with no availability.
 - Create a network volume only after the stock read has chosen its data center, and only one per journey unless the user chooses to move to another data center (Error handling). A stock refusal after that follows Error handling; never delete the volume in order to try another data center.
-- State the hourly cost before creating any Pod, and before creating a network or global volume.
+- State the hourly cost before creating any Pod, and the storage cost before creating a network or global volume; create each only on the user's go.
 - Create only the Pod the user asked for. Never stop, terminate, or modify a Pod (or volume) the user did not name.
 - Do not hand back a proxy URL until the Pod is fully running and the app has bound to the port. Empty `runtime.ports` mean it is still initializing, not broken.
 - For training, checkpoints must land on a network volume (or, as the fallback above, a global volume), not container disk; otherwise a stop/terminate loses them.
@@ -90,4 +90,4 @@ billing consequence of the Pod's current state.
 
 ## Contract
 
-The cross-journey answer contract (definite facts from reads, commit-don't-hedge, mutations bind to this conversation's creations, a standalone final message, honest failure, granted tools only) is defined in the `runpod-mcp` skill and applies to every reply from this journey. If the `runpod-mcp` skill has not been loaded in this conversation, load it now, before the next tool call: its rules on which resources you may change, when a request is the go, and when to stop for the user are not repeated here.
+The cross-journey answer contract (definite facts from reads, commit-don't-hedge, mutations bind to this conversation's creations, a standalone final message, honest failure, granted tools only) is defined in the `runpod-mcp` skill and applies to every reply from this journey. If the `runpod-mcp` skill has not been loaded in this conversation, load it now, before the next tool call: its rules on which resources you may change, which creates wait for the user's go, and when to stop for the user are not repeated here.

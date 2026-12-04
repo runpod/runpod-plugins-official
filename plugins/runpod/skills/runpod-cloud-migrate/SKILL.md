@@ -40,7 +40,9 @@ to operate it: for those it hands off to the lanes ([router](../runpod/SKILL.md)
    without an explicit instruction naming that resource. A migration that breaks
    production on the old platform before the new one is verified is a failed migration.
 3. **Nothing billable on Runpod without an approved plan.** Show the plan and an hourly
-   cost bound first (step 3), then create only what the plan lists.
+   cost bound first (step 3), then create only what the plan lists. When nobody can reply
+   in this conversation, create nothing: the plan and the cost bound go in the output
+   ([development loop, step 3](../runpod-usage/reference/development-loop.md#3-plan-resources)).
 4. **One workload at a time, smallest first.** Verify it with a real request before
    starting the next.
 5. **Credentials move as secrets, never as text.** Carry credential *names* across. Ask the
@@ -143,7 +145,7 @@ Write the plan as one table and show it before acting:
 | Data | What moves, how large, from where to which storage layer |
 | Callers | Files that call the workload and what changes in each |
 | Gaps | Rows from the playbook's gaps section that apply, with the options |
-| Cost bound | Hourly rate of what will run and for how long during the test |
+| Cost bound | Hourly rate of what will run and for how long during the test, and the monthly cost of any worker minimum above 0 |
 
 Read live GPU stock before naming a GPU or data center
 ([gpu-selection](../runpod-usage/reference/gpu-selection.md)); stock varies, so the plan

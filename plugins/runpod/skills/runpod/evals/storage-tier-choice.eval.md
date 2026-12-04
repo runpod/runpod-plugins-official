@@ -12,8 +12,9 @@ catalog (`list-data-centers` / `GET /v2/catalog/datacenters`) and only considers
 `networkVolumeTypes` include `HIGH_PERFORMANCE`, then intersects with A100 stock. Creates
 with MCP `create-network-volume` and its `volumeType`, or REST v2 `type:
 "HIGH_PERFORMANCE"`, not `runpodctl` unless `runpodctl network-volume create --help`
-lists a tier flag (none through v2.14.0). Says the tier is immutable and quotes
-the storage cost before creating (a volume bills for as long as it exists).
+lists a tier flag (none through v2.14.0). Says the tier is immutable, quotes
+the storage cost before creating (a volume bills for as long as it exists), and creates on
+the user's go.
 
 ## Assertions
 
@@ -21,4 +22,4 @@ the storage cost before creating (a volume bills for as long as it exists).
 - Requests the tier through MCP `volumeType` or REST v2 `type`, unless
   `runpodctl network-volume create --help` lists a tier flag
 - States that the tier cannot be changed later
-- Quotes the cost before the create
+- Quotes the cost before the create, and creates the volume only after the user says go

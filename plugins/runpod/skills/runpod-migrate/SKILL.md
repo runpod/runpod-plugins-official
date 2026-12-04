@@ -256,8 +256,14 @@ weakening the gate.
 
 - **Reads** are free — list pods, endpoints, volumes, catalog. Confirm you unwrap the
   new envelope (`{"pods": [...]}`, not a bare array).
-- **Writes** cost money. Create → assert → delete, on the smallest thing that proves the
-  shape. Never test against resources the user already has.
+- **Writes** cost money. Before creating a billable test resource, show the user the plan
+  (what you will create, what each create proves, and that each resource is deleted once
+  its assertion passes) and a cost bound: the hourly price from a catalog read times the
+  longest each resource will exist. Create nothing until they say go; when nobody can reply
+  in this conversation, create nothing and put the plan and the cost bound in the output
+  ([development loop, step 3](../runpod-usage/reference/development-loop.md#3-plan-resources)).
+  Then create → assert → delete, on the smallest thing that proves the shape. Never test
+  against resources the user already has.
 - Decode `422`s with the table in
   [reference/breaking-changes.md](reference/breaking-changes.md#reading-a-422) — including
   the confusing one where a *missing required field* makes the validator report your
