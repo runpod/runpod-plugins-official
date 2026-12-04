@@ -24,23 +24,29 @@ This branch is generated. Do not edit it by hand.
 
 It holds the Runpod plugin as listed in Anthropic's plugin directory: the
 plugin from \`main\` with the edits in \`scripts/claude_directory_rules.json\`
-applied. The full plugin lives on \`main\`.
-
-Built from ${source_sha}.
+applied. The full plugin lives on \`main\`. Each commit message names the
+\`main\` commit it was built from.
 README
 
 export GIT_INDEX_FILE="$work/index"
 git --work-tree="$work/tree" add -A .
 tree="$(git write-tree)"
 
+# ls-remote tells "no such branch" (exit 2) apart from a failed connection,
+# which must stop the run rather than publish a commit with no parent.
 parent=""
-if git fetch --quiet "$remote" "$branch" 2>/dev/null; then
+status=0
+git ls-remote --exit-code --heads "$remote" "$branch" >/dev/null || status=$?
+if [ "$status" -eq 0 ]; then
+  git fetch --quiet "$remote" "$branch"
   parent="$(git rev-parse FETCH_HEAD)"
-  parent_plugin="$(git rev-parse "$parent:plugins/runpod")"
-  if [ "$parent_plugin" = "$(git rev-parse "$tree:plugins/runpod")" ]; then
-    echo "claude-directory: plugin unchanged, nothing to publish"
+  if [ "$(git rev-parse "$parent^{tree}")" = "$tree" ]; then
+    echo "claude-directory: unchanged, nothing to publish"
     exit 0
   fi
+elif [ "$status" -ne 2 ]; then
+  echo "claude-directory: could not reach $remote (git ls-remote exit $status)" >&2
+  exit 1
 fi
 
 message="build: Claude directory edition from ${source_sha:0:7}"

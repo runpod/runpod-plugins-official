@@ -42,6 +42,7 @@ packages/knowledge/               @runpod/plugin-knowledge: the skills, golden p
 .github/workflows/validate.yml    runs the hooks + the ComfyUI workflow helper unittests on PRs
 .github/workflows/spec-drift.yml  weekly, non-blocking: the same spec checks against the live API + the latest runpodctl release
 .github/workflows/live-evals.yml  weekly, non-blocking, needs the RUNPOD_API_KEY secret (skips without it): free create/read/delete evals (scripts/live_free_evals.py)
+.github/workflows/claude-directory.yml  on pushes to main that touch the plugin: publishes the Claude directory edition (plugins/runpod filtered by scripts/claude_directory_rules.json) to the generated claude-directory branch, which Anthropic's plugin directory tracks; never edit that branch by hand
 ```
 
 ## Architecture: a router + lanes
