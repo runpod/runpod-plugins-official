@@ -1,0 +1,76 @@
+id: pod-command-exec
+name: Command execution inside a pod
+kind: capability
+summary: >
+  Running a command in a pod without opening an interactive shell. Customers and
+  agents do this with the REST v2 exec route, the `exec-pod` MCP tool, or SSH.
+product: pods
+is_a: null
+part_of: pod
+aliases: [exec, exec-pod, pod exec, runpodctl exec, pod commands, SSH exec]
+
+surfaces:
+  mcp: [exec-pod]
+  runpodctl: [exec python]
+
+fields: []
+
+relations:
+  - { type: uses, target: pod-ssh-access, cardinality: "0..1" }
+
+rules:
+  - id: pod-command-exec.exec-route
+    statement: >
+      `POST /v2/pods/{id}/exec` and the `exec-pod` MCP tool run one command
+      inside a running pod's container and return its stdout, stderr and exit
+      code, with no SSH setup. The command is an argv array run without a shell,
+      so pass `["sh", "-c", "..."]` for pipes, redirects or globbing. stdout and
+      stderr are each capped at 1 MiB, and the result reports `truncated: true`
+      when output was cut.
+    status: verified
+    see: [pod-command-exec.exec-wait-limit, pod-command-exec.exec-needs-started-container, pod-command-exec.use-ssh]
+    evidence:
+      - { source: public-docs, url: "https://docs.runpod.io/api-reference-v2/pods/run-a-command-in-a-pod" }
+      - { source: live-probe, ref: "POST /v2/pods/{id}/exec on a CPU pod created without startSsh or ports (runpod/base:1.0.2-ubuntu2204)", seen: "2026-11-29", note: "Returned stdout, stderr and exit code 7 with no PUBLIC_KEY set and no sshd running. An argv of `echo` with `$HOME`, `*` and `|` printed them literally." }
+
+  - id: pod-command-exec.exec-wait-limit
+    statement: >
+      One exec call waits at most 25 seconds (20 by default). A command still
+      running when the wait ends is stopped, except on a sandboxed runtime,
+      where it can keep running. The result reports `timedOut` with a null exit
+      code. Start long work detached, for example with `nohup` or `tmux`, with
+      its output sent to a file (`nohup cmd > /tmp/job.log 2>&1 &`), and poll
+      that file with further calls. A job that keeps the call's output open
+      holds the call to the limit and is stopped with it.
+    status: verified
+    evidence:
+      - { source: live-probe, ref: "POST /v2/pods/{id}/exec with `sleep 30` then a file write, at timeoutSeconds 25 and again with `sleep 8` at 3 (CPU pod, runpod/base:1.0.2-ubuntu2204)", seen: "2026-11-29", note: "Both calls returned timedOut at the limit; the file was never written and no process remained. A `nohup` job and a detached `tmux` session started by exec both ran to completion. timeoutSeconds 26 was refused with a 422." }
+      - { source: public-docs, url: "https://docs.runpod.io/api-reference-v2/pods/run-a-command-in-a-pod", note: "Cited for the wait limit and the timedOut result only. The page says a timed-out command may still be running. The live probe and the host exec watchdog (SIGTERM, then SIGKILL to the process group at the deadline) show it is stopped on a standard runtime; on a sandboxed runtime it can keep running, which is the case the page covers." }
+
+  - id: pod-command-exec.exec-needs-started-container
+    statement: >
+      Exec answers 409 while the pod's container is still starting, which can
+      last past the point where the pod reports `RUNNING`. Retry until it
+      succeeds.
+    status: verified
+    evidence:
+      - { source: live-probe, ref: "POST /v2/pods/{id}/exec right after POST /v2/pods (CPU pod, runpod/base:1.0.2-ubuntu2204)", seen: "2026-11-29", note: "The pod reported RUNNING while exec answered 409 `Pod container is starting, retry shortly`; a later retry succeeded." }
+
+  - id: pod-command-exec.use-ssh
+    statement: >
+      Exec is one command per call, not a session. For an interactive shell, a
+      port forward, or `scp` and `rsync`, use SSH with `ssh <user>@<host> -p
+      <port> "<command>"` from the pod's `ssh` block, and prefer `ssh.direct`.
+    status: documented
+    see: [pod-ssh-access.proxy-vs-direct, pod-command-exec.exec-route]
+    evidence:
+      - { source: public-docs, url: "https://docs.runpod.io/api-reference-v2/pods/run-a-command-in-a-pod" }
+      - { source: public-docs, url: "https://docs.runpod.io/pods/configuration/use-ssh" }
+
+  - id: pod-command-exec.runpodctl-exec-deprecated
+    statement: >
+      `runpodctl exec python` runs a local Python file on a pod over SSH. It is
+      deprecated in favor of plain `ssh`, and it needs the same SSH access.
+    status: documented
+    evidence:
+      - { source: other, ref: runpodctl exec --help (runpodctl 2.14.0), seen: "2026-09-28" }

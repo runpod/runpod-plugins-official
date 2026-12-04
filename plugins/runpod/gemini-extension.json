@@ -1,0 +1,20 @@
+{
+  "name": "runpod",
+  "version": "2.4.4",
+  "description": "Official Runpod agent skills and MCP server — run Runpod tasks (pods, serverless, templates, volumes) with runpodctl and flash, plus conceptual guidance and worked golden paths.",
+  "author": {
+    "name": "Runpod",
+    "email": "team@runpod.io"
+  },
+  "keywords": [
+    "runpod",
+    "gpu",
+    "serverless",
+    "pods",
+    "mcp",
+    "runpodctl",
+    "flash",
+    "infrastructure"
+  ],
+  "contextFileName": "README.md"
+}
