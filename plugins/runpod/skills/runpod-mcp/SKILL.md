@@ -13,7 +13,7 @@ description: >-
 compatibility: Linux, macOS, Windows
 metadata:
   author: runpod
-  version: "2.4.3" # x-release-please-version
+  version: "2.4.4" # x-release-please-version
   concepts: [runpod-platform, pod, serverless-endpoint, job, template, network-volume, registry-credential, gpu-type, log-stream, api-key, api-rate-limit, hub-repo]
 license: Apache-2.0
 ---
