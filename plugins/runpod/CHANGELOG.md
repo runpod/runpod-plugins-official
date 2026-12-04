@@ -6,6 +6,14 @@
 All notable changes to the `runpod` plugin are documented here. This project
 follows [Semantic Versioning](https://semver.org/).
 
+## [2.4.4](https://github.com/runpod/runpod-plugins-official/compare/v2.4.3...v2.4.4) (2026-12-04)
+
+
+### Bug Fixes
+
+* **plugin:** move the Claude plugin icon to .claude-plugin/icon.png ([#149](https://github.com/runpod/runpod-plugins-official/issues/149)) ([dad211b](https://github.com/runpod/runpod-plugins-official/commit/dad211baf755bc9b78fcf20f76f028d6a537e2d1))
+* **skills:** link the docs for Runpod install commands ([#150](https://github.com/runpod/runpod-plugins-official/issues/150)) ([c6f3818](https://github.com/runpod/runpod-plugins-official/commit/c6f3818556ef5e69d14ddebcd26dbd1cea5080cb))
+
 ## [2.4.3](https://github.com/runpod/runpod-plugins-official/compare/v2.4.2...v2.4.3) (2026-12-03)
 
 
