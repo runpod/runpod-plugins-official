@@ -87,6 +87,10 @@ jobs:
         run: python3 -B -m unittest discover -s plugins/runpod/skills/runpod-vllm/tests -p "test_*.py"
       - name: Live-evals script self-test (offline)
         run: python3 scripts/live_free_evals.py --self-test
+      - name: Claude directory edition builder self-test (offline)
+        run: python3 scripts/build_claude_directory.py --self-test
+      - name: Claude directory edition rules all still match
+        run: python3 scripts/build_claude_directory.py --check
 
   skill-scripts-oldest-python:
     # The skill scripts run on users' machines with whatever `python3` they have,
