@@ -40,8 +40,12 @@ git ls-remote --exit-code --heads "$remote" "$branch" >/dev/null || status=$?
 if [ "$status" -eq 0 ]; then
   git fetch --quiet "$remote" "$branch"
   parent="$(git rev-parse FETCH_HEAD)"
-  if [ "$(git rev-parse "$parent^{tree}")" = "$tree" ]; then
-    echo "claude-directory: unchanged, nothing to publish"
+  # Compare the plugin folder only. Every new commit on this branch is a new
+  # version for the directory to scan, and replaces one that is waiting for a
+  # reviewer, so a change outside the plugin must not create one.
+  parent_plugin="$(git rev-parse --quiet --verify "$parent:plugins/runpod" || true)"
+  if [ "$parent_plugin" = "$(git rev-parse "$tree:plugins/runpod")" ]; then
+    echo "claude-directory: plugin unchanged, nothing to publish"
     exit 0
   fi
 elif [ "$status" -ne 2 ]; then

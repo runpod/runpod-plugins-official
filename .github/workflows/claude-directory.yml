@@ -4,15 +4,12 @@ name: claude-directory
 # directory applies rules the other agents reading these skills do not, so the
 # directory tracks the generated claude-directory branch and main stays the
 # full plugin. The edits are listed in scripts/claude_directory_rules.json.
+#
+# Run by hand only. Every commit on claude-directory is a new version for the
+# directory to scan, and it replaces a version that is still waiting for an
+# Anthropic reviewer. Publishing on every push to main would keep resetting
+# that wait, so a person decides when the directory gets a new version.
 on:
-  push:
-    branches: [main]
-    paths:
-      - plugins/runpod/**
-      - scripts/build_claude_directory.py
-      - scripts/publish_claude_directory.sh
-      - scripts/claude_directory_rules.json
-      - .github/workflows/claude-directory.yml
   workflow_dispatch:
 
 permissions:
