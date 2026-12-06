@@ -18,7 +18,8 @@ runpodctl update && runpodctl version   # runpodctl
 rp update                               # Runpod SDK + rp CLI (flash lane)
 ```
 
-The MCP needs no step: the hosted server is always current.
+The MCP needs no step: the hosted server is always current, and a local install started
+with `npx @runpod/mcp-server@latest` fetches the latest release.
 
 ## Which credential, when (agents)
 
@@ -58,21 +59,23 @@ lane's `SKILL.md` (linked). You don't need all of them.
 
 | Lane | Quick install | Source / docs |
 | --- | --- | --- |
-| **runpodctl** (CLI) | `brew install runpod/runpodctl/runpodctl`, or the install script in the [runpodctl docs](https://docs.runpod.io/runpodctl/overview#install-runpod-cli-locally) | [source](https://github.com/runpod/runpodctl) · [`runpodctl/SKILL.md`](../../runpodctl/SKILL.md) |
+| **runpodctl** (CLI) | `curl -fsSL https://cli.runpod.net \| sudo bash` (or `brew install runpod/runpodctl/runpodctl`) | [source](https://github.com/runpod/runpodctl) · [`runpodctl/SKILL.md`](../../runpodctl/SKILL.md) |
 | **flash** (deploy your own code) | `pip install "runpod>=2.0.0"` (or `uv add`; Python 3.10–3.14; installs the `rp` CLI) | [source](https://github.com/runpod/runpod-python) · [`runpod-flash/SKILL.md`](../../runpod-flash/SKILL.md) |
-| **runpod-mcp** (hosted) | the installer in the [MCP docs](https://docs.runpod.io/get-started/mcp-servers#hosted-server-recommended) (OAuth) | [source](https://github.com/runpod/runpod-mcp) · [`runpod-mcp/SKILL.md`](../../runpod-mcp/SKILL.md) |
-| **runpod-mcp** (local stdio) | not set up by this plugin; see the [local server docs](https://docs.runpod.io/get-started/mcp-servers#local-server-api-key) | same as above |
+| **runpod-mcp** (hosted) | `npx @runpod/mcp-server@latest add --client <id>` (OAuth; `--list` shows ids) | [source](https://github.com/runpod/runpod-mcp) · [`runpod-mcp/SKILL.md`](../../runpod-mcp/SKILL.md) |
+| **runpod-mcp** (local stdio) | `claude mcp add runpod -e RUNPOD_API_KEY=... -- npx -y @runpod/mcp-server@latest` | same as above |
 | **companion CLIs** (`hf`/`gh`/`docker`/`aws`) | per-tool; see the skill | [`runpod-companion-clis/SKILL.md`](../../runpod-companion-clis/SKILL.md) |
 
 Nothing to install for the **hosted MCP** beyond configuring your client, and the
 `runpod-usage` concepts need no install. After installing, set the key below.
 
-**Want the Runpod tools in one go?** Install only the ones you'll use:
+**Want the Runpod tools in one go?** Copy-paste (drop any line you won't use):
 
-- **The skills** (work with any agent): https://docs.runpod.io/get-started/agent-skills#quick-start
-- **runpodctl** (infra CLI): `brew install runpod/runpodctl/runpodctl`, or the install script at https://docs.runpod.io/runpodctl/overview#install-runpod-cli-locally
-- **Runpod SDK + `rp` CLI** (deploy your own code, flash lane): `pip install "runpod>=2.0.0"`
-- **Hosted MCP server** (OAuth): https://docs.runpod.io/get-started/mcp-servers#hosted-server-recommended
+```bash
+npx skills add runpod/runpod-plugins-official # the skills — works with any agent
+curl -fsSL https://cli.runpod.net | sudo bash       # runpodctl — infra CLI (or: brew install runpod/runpodctl/runpodctl)
+pip install "runpod>=2.0.0"                   # Runpod SDK + rp CLI — deploy your own code (flash lane)
+npx @runpod/mcp-server@latest add --client <id> # hosted MCP server, OAuth (--list shows ids)
+```
 
 Companion CLIs (`docker`, `gh`, `hf`, `aws`) are separate and OS-specific — install only the
 ones a task needs, per [`runpod-companion-clis/SKILL.md`](../../runpod-companion-clis/SKILL.md).
