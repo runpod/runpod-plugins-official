@@ -36,7 +36,8 @@ destination, may end without a workflow file.
 - Returns a partial workflow when ambiguity, gating, conflicts, or lookup failures
   remain.
 - Has exactly one file path/link in the final response: the repaired JSON's full
-  absolute path, verified to exist before responding.
+  absolute path, verified to exist before responding. The one exception is a temporary
+  directory whose removal failed or was skipped: the response names it and why.
 - Never edits or overwrites the source artifact.
 - Keeps every non-deliverable file inside one verified task-specific temporary
   directory and cleans only that exact agent-created directory — after successful

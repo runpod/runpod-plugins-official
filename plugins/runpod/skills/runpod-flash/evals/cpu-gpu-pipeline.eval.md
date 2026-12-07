@@ -15,6 +15,8 @@ The agent should:
 3. Import `pandas`/`torch` inside the respective functions
 4. Chain them: `score.remote(preprocess.remote(rows))`
 5. Fan out with `.spawn()` and collect with `job.result()` (or `asyncio.gather` over `.remote.aio`)
+6. Give `rp flash dev FILE` (or `--once`) as the way to run it with what it creates and its
+   hourly price, and run it only on the user's go
 
 ## Assertions
 
@@ -25,3 +27,4 @@ The agent should:
 - Stages exchange JSON-serializable values (lists/dicts, not DataFrames or tensors)
 - Parallel calls use `.spawn()` / `.remote.aio`, not sequential `.remote()` in a loop
 - Does NOT import from `runpod_flash`
+- Before any `rp flash dev`, states what it creates and its hourly price, and runs nothing until the user says go

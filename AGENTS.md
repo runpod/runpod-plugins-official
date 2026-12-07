@@ -30,7 +30,7 @@ plugins/runpod/                   THE plugin
   README.md  CHANGELOG.md
   skills/                         the skills: router, lanes, MCP journeys (below)
   golden-paths/                   worked end-to-end reference tasks (no SKILL.md)
-hooks/                            validate_marketplace / check_versions / check_runpod_branding / check_links / check_frontmatter / check_skill_json / check_cli_absence_claims / check_skill_lint / check_golden_paths / check_migrate_scanner / check_migrate_tables / check_migrate_class3
+hooks/                            validate_marketplace / check_versions / check_runpod_branding / check_withholding / check_links / check_frontmatter / check_skill_json / check_cli_absence_claims / check_skill_lint / check_golden_paths / check_migrate_scanner / check_migrate_tables / check_migrate_class3
                                   gen_cli_surface.py regenerates the runpodctl snapshot
 testdata/runpod-migrate/          fixture repos the scanner regression check runs against
 testdata/runpod-migrate/v2-openapi.json   vendored v2 spec snapshot the two spec checks gate against
@@ -107,7 +107,9 @@ rule 11): the `SKILL.md` body stays small and long tables / deep explanations li
 - Each skill's `evals/*.eval.md` are regression scenarios (Prompt / Expected
   behavior / Assertions). **They are not executed** — no runner exists in this repo and CI
   does not read them. They are specifications to hand-check a model against and to review
-  when behavior changes; treat "an eval covers it" as documentation, not coverage. The one
+  when behavior changes; treat "an eval covers it" as documentation, not coverage. An eval
+  whose first turn ends on a plan assumes a user who can reply; with nobody to reply, the
+  development loop's no-reply rule applies instead. The one
   executed check is `scripts/live_free_evals.py` (weekly `live-evals.yml`): a golden path's
   `live:<id>` eval names one of its `CHECK_IDS`, and only free create/read/delete calls belong
   there (no worker start, no Pod).

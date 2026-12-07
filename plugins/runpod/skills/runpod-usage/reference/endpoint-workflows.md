@@ -23,6 +23,9 @@ Proven on the Whisper golden path (both variants).
 
 ## 2. Deploy (scale-to-zero)
 
+Deploy once the user has seen the plan and its hourly price and said go
+([`development-loop.md`](development-loop.md#3-plan-resources)).
+
 ```bash
 # Hub
 runpodctl serverless create --hub-id <id> --name <name> --workers-min 0 --workers-max 3

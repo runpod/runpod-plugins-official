@@ -108,6 +108,13 @@ functions only), `fn.local(...)` (runs on your machine). API classes are called 
   others). Re-run to update. `--build-only` packages without deploying, a cheap offline check
   that discovery and dependency resolution work.
 
+Both bill, as do `@app.task` calls (each runs a Pod) and legacy `flash dev` /
+`flash deploy`: first give the plan (each resource with its GPU or CPU, `gpu_count`,
+`workers` and hourly price, monthly too for a `workers` minimum above 0, and any
+`NetworkVolume` the app creates with its storage cost), run on the user's go, and get a new
+go for any edit that changes the price
+([development loop, step 3](../runpod-usage/reference/development-loop.md#3-plan-resources)).
+
 Dev and deploy run the **same module source**, so module-level imports, constants and helpers
 behave identically in both. Deploy packages the project directory, but a dev session ships
 only the module's source, so keep the app in **one file** when you use `rp flash dev`.

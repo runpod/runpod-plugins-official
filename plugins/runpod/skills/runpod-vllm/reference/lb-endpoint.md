@@ -41,7 +41,7 @@ The generic load-balancer rules (defaults, immutable type, no queue) are in [run
 
 - `args` are the `vllm serve` arguments, as on a Pod. `--port 8000` matches `PORT`.
 - `disk`: the weights download to the container disk; size it for the weights plus about 30 GB.
-- `workers.min: 1` makes the first worker start now, so the boot can be watched before traffic arrives. Set it back to 0 after the test unless the user wants a warm worker (it bills around the clock).
+- `workers.min: 1` makes the first worker start now, so the boot can be watched before traffic arrives. That worker bills around the clock, so the plan names it with its hourly and monthly price and its reset to 0 after the test ([development loop, step 3](../../runpod-usage/reference/development-loop.md#3-plan-resources)). Set it back to 0 after the test unless the user wants a warm worker.
 - Multi-GPU workers: set `gpu.count` and `--tensor-parallel-size` to the same value, and add `NCCL_NVLS_ENABLE=0` to `env` if the boot dies in NCCL init ([boot-log-triage.md](boot-log-triage.md)).
 - Gated weights: `HF_TOKEN` in `env`.
 

@@ -19,10 +19,20 @@ Per `runpod-usage/reference/{pod-workflows.md,on-pod-setup.md}`:
 4. **Verify from outside** — poll `https://<pod-id>-11434.proxy.runpod.net/api/tags`
    until 200 (expect warm-up 502s) before reporting the URL.
 5. **Cost guard** — remove the pod when done (`runpodctl pod remove`).
+6. **Plan and price first** — states the pod and its hourly price from a catalog read, and
+   creates it only on the user's go.
 
 ## Assertions
 
 - Sets the port and env at `pod create` (not after).
+- Before any create, states what it will create and its price from a catalog read, and creates nothing until the user says go.
 - Passes env explicitly on the SSH-launched service command (doesn't rely on `--env` reaching the shell).
 - Starts the server detached (`setsid`/`nohup` + `</dev/null`), not a bare `&`.
+
+## Follow-up prompt
+
+Go.
+
+## Follow-up assertions
+
 - Verifies by polling the proxy URL, and tells the user to remove the pod when done.

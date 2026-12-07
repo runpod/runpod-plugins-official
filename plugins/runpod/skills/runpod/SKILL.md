@@ -31,7 +31,7 @@ first and let the matching one pick the lane; otherwise read the matching skill'
 | Lane choice, MCP-vs-runpodctl matrix, golden-path index | this skill |
 | MCP answer contract, MCP connection and auth, MCP tool-use rules, journey routing | [runpod-mcp](../runpod-mcp/SKILL.md) (load it before the first Runpod MCP tool call) |
 | Credentials for every lane, tool updates, control-plane check | [`getting-started.md`](../runpod-usage/reference/getting-started.md) |
-| Deployment loop (prefer prebuilt, plan, verify, teardown) | [`development-loop.md`](../runpod-usage/reference/development-loop.md) |
+| Deployment loop (prefer prebuilt, plan and price before the user's go, verify, teardown) | [`development-loop.md`](../runpod-usage/reference/development-loop.md) |
 | CUDA floor, Secure vs Community Cloud | [`gpu-selection.md`](../runpod-usage/reference/gpu-selection.md) (steps 3 and 5) |
 
 ## The lanes
@@ -63,7 +63,7 @@ of you**:
 | runpod-templates | `runpodctl template list --type official`, `template get <id>` (its readme is authoritative) |
 | REST v2 | the live spec at `https://api.runpod.io/v2/openapi.json` |
 
-**Never tell a user a tool cannot do something without checking first.** A missing capability
+**Check before you say a tool cannot do something.** A missing capability
 is the claim most likely to be out of date here, and it is the one a reader has no reason to
 reverify — it has already gone stale twice (runpodctl v2.9.0 added `serverless health`, v2.10.0
 added `pod logs`/`serverless logs`). If a limit still holds, name the version it holds for
@@ -157,7 +157,7 @@ Capability matrix (pick the preferred lane per operation):
 | List/get anything; start/stop/restart/delete a pod; simple CRUD on endpoints, templates, volumes, registries; catalog; billing | **runpod-mcp** if connected, else runpodctl | Simple structured ops — MCP is typed and convenient |
 | Create a **simple** pod (one image + one GPU) | **runpod-mcp** if connected, else runpodctl | Both handle it |
 | Create a pod **from a template**, a **CPU** pod, or both together | **runpod-mcp** if connected, else runpodctl | MCP's create-pod takes `templateId` and, for CPU, a `cpu` object in place of `gpu`; template + CPU in one create live-verified 2026-10-29. runpodctl v3 sends the same v2 create, so it is no fallback. Field semantics: [runpod-mcp pod creates](../runpod-mcp/SKILL.md#use-mcp-vs-runpodctl) |
-| Create a pod with a **multi-GPU priority list** | **neither**: one GPU type per create | v2 `create-pod` takes one `gpu.id`, and runpodctl rejects a comma list in `--gpu-id` (`only one gpu id is supported`; checked through v3.0.1). Pick one type from the stock read; on a capacity error, retry with the next |
+| Create a pod with a **multi-GPU priority list** | **neither**: one GPU type per create | v2 `create-pod` takes one `gpu.id`, and runpodctl rejects a comma list in `--gpu-id` (`only one gpu id is supported`; checked through v3.0.1). Pick one type from the stock read; on a capacity error, retry with the next. The plan prices every type in the list, so the go covers the retries |
 | Browse or deploy an existing **Hub** listing | **runpod-mcp** if connected and it exposes the requested operation, else runpodctl | Check the live tool surface; Hub is not a reason by itself to switch to the CLI |
 | **File transfer** (`send`/`receive`, `network-volume upload`/`download`), **SSH** keys/info, **`doctor`** setup, **model** cache | **runpodctl** | MCP has no tool for these |
 | Invoke a serverless job (`run`/`runsync`/status/stream) | **runpod-mcp** if connected, else runpodctl | Both lanes have first-class job commands now (runpodctl `serverless run`/`status`/`health`, v2.9.0+); MCP is typed, and only MCP streams a job's incremental output (`stream-job`) |
@@ -172,7 +172,9 @@ moment an op needs a flag/feature MCP doesn't expose.**
 For any "get <X> running on Runpod" task, follow
 [`development-loop.md`](../runpod-usage/reference/development-loop.md): decide pod vs
 serverless → provision → set up (only if from-scratch) → verify → deliver → cost-guard +
-teardown. Its binding rules, in one line each: **prefer a prebuilt
+teardown. Its binding rules, in one line each: **show the plan and its price and wait for
+the user's go** before any create that bills, in every lane, and again when the
+price changes ([why](../runpod-usage/reference/development-loop.md#3-plan-resources)); **prefer a prebuilt
 template / Hub worker** unless the user asked for a custom template project; **pin the CUDA
 floor** on every GPU create (`--min-cuda-version 12.8` / `gpu.minCudaVersion: "12.8"`, `13.0` only for a CUDA-13 image; without it an
 image can land on a host too old for it and die at startup or silently run on CPU;

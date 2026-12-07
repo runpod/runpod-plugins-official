@@ -15,7 +15,7 @@ license: Apache-2.0
 
 You take a model id and leave the user with a working OpenAI-compatible vLLM server: the URL, the auth, a tested client snippet, what it costs per hour, and what is still billing. A create call that returned an id is not a working server. The deployment is done only when [`scripts/test_endpoint.py`](scripts/test_endpoint.py) passes against the real URL.
 
-Creating a Pod or an endpoint bills. State the hourly price from the catalog read before each create. The generic endpoint procedure (smoke job, hold limits, hand-back fields) is [runpod-serverless-deploy](../runpod-serverless-deploy/SKILL.md)'s and the generic Pod procedure is [runpod-pod-deploy](../runpod-pod-deploy/SKILL.md)'s. This skill adds what is specific to vLLM. A worked run of the Pod and load-balancing paths is [golden path 27](../runpod/golden-paths/27-vllm-pod-to-endpoint/README.md); the full index is in [golden-paths/README.md](../runpod/golden-paths/README.md).
+Creating a Pod or an endpoint bills. State the hourly price from the catalog read before each create, and create only on the user's go. The generic endpoint procedure (smoke job, hold limits, hand-back fields) is [runpod-serverless-deploy](../runpod-serverless-deploy/SKILL.md)'s and the generic Pod procedure is [runpod-pod-deploy](../runpod-pod-deploy/SKILL.md)'s. This skill adds what is specific to vLLM. A worked run of the Pod and load-balancing paths is [golden path 27](../runpod/golden-paths/27-vllm-pod-to-endpoint/README.md); the full index is in [golden-paths/README.md](../runpod/golden-paths/README.md).
 
 ## Tool binding
 
@@ -131,4 +131,4 @@ Default to keeping what the user asked for. Tear down when the user framed the d
 
 ## Contract
 
-The cross-journey answer contract is in the `runpod-mcp` skill. If it is not loaded in this conversation, load it before the next tool call.
+The cross-journey answer contract (definite facts from reads, commit-don't-hedge, mutations bind to this conversation's creations, a standalone final message, honest failure, granted tools only) is defined in the `runpod-mcp` skill and applies to every reply from this journey. If the `runpod-mcp` skill has not been loaded in this conversation, load it now, before the next tool call: its rules on which resources you may change, which creates wait for the user's go, and when to stop for the user are not repeated here.

@@ -11,7 +11,7 @@ Facts that shape the plan:
 
 - The `gradient` CLI and SDK call API endpoints that DigitalOcean removed (15 July 2024). Treat `gradient ...` commands in a repo as dead automation to replace, and inventory with `pspace`, the Paperspace API (`https://api.paperspace.com/v1`), or the console.
 - `pspace` manages machines, deployments, projects, secrets, shared drives, snapshots, templates, startup scripts, public IPs, and autoscaling groups. Notebooks, Workflows, and datasets are listed in the Paperspace console (datasets also at `GET /v1/datasets`).
-- DigitalOcean's docs list no retirement date for Notebooks, Deployments, Workflows, or Machines. Do not tell the user these products are shutting down.
+- DigitalOcean's docs list no retirement date for Notebooks, Deployments, Workflows, or Machines, so present them as live products, not as shutting down.
 - Paperspace bills per hour, and machine compute bills only while powered on. GPU Droplets bill per second (60-second minimum) and keep billing while powered off until destroyed.
 
 ## Detect

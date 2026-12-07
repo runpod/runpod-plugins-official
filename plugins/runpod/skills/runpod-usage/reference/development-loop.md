@@ -1,5 +1,5 @@
 ---
-concepts: [pod, serverless-endpoint, container-image, job]
+concepts: [pod, serverless-endpoint, container-image, job, gpu-type, cpu-flavor]
 ---
 
 # The Runpod development loop (golden loop)
@@ -47,6 +47,25 @@ CUDA version and a modern image can land on one too old to run it), storage
 (**default a persistent volume**: global for read-mostly files, network for the working directory — `storage.md`), and the execution lane (`../../runpod/SKILL.md` router:
 runpod-mcp / runpodctl / flash).
 
+- **Show the plan and its price, then wait for the go.** In every lane, a request to
+  deploy, set up or create something asks for the plan, not for the create. Before a create
+  that bills (a Pod, an endpoint, a network or global volume, a cluster, an `rp flash dev`
+  session or `rp flash deploy`), tell the user what will be created and its hourly price,
+  read from the catalog just now: for a GPU, `price.secure` (a Secure Cloud Pod) or
+  `price.serverless` (an endpoint's pool) on `GET /v2/catalog/gpus` (MCP `list-gpu-types`),
+  per GPU per hour, times the GPU count (`runpodctl gpu list` carries the Pod rates); for a
+  CPU flavor, `price.securePerVcpu` (Pod) or `price.serverlessPerVcpu` (endpoint) on
+  `GET /v2/catalog/cpus` (MCP `list-cpu-types`), per vCPU per hour, times the vCPU count.
+  Give a volume's storage cost as well. End the turn on that plan, and create only once the
+  user says go in this conversation. Anything that bills while idle, such as a warm worker,
+  is priced per hour and per month, and goes in only when the user asked for it by name or
+  accepts that price. If the price moves before or during the work (a GPU type the plan did
+  not price, a wider pool, a bigger class), quote the new figure and get a fresh go. When
+  nobody can reply in this conversation (CI, a scheduled job, a headless SDK run): put the
+  plan and the price in the output and create only what the task asked for. A cluster, and
+  anything a migration creates (`runpod-migrate`, `runpod-cloud-migrate`), are the
+  exceptions: they wait for a go even when nobody can reply, so the plan and price go in the
+  output and nothing is created.
 - **Default to Secure Cloud.** Only deploy Community Cloud when the user explicitly asks
   (`runpodctl pod create` already defaults to `--cloud-type SECURE`; don't override it).
   Why: [`gpu-selection.md`](gpu-selection.md#step-5-secure-vs-community-cloud).

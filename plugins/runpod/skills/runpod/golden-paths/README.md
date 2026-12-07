@@ -36,6 +36,10 @@ Every path assumes this baseline — set it up once, then follow the path:
   you cannot push to that namespace; `docker login` and substitute your own.** Real ids
   shown inside "observed output" blocks are evidence from the original run, not values to
   paste.
+- **The user's go** — the walkthroughs create billable resources. Before the first one,
+  show the user what the path will create and its price (hourly, and a volume's storage
+  cost), and run it on their go
+  ([`development-loop.md`](../../runpod-usage/reference/development-loop.md#3-plan-resources)).
 - **runpodctl version** — a few paths need **≥ v2.4.0** (multi-volume attach); the
   Homebrew tap can lag, so install from
   [GitHub releases](https://github.com/runpod/runpodctl/releases) if `runpodctl version`
@@ -139,9 +143,10 @@ observed output) → Gotchas we hit → Cost & cleanup → Skill gaps folded bac
    instead.
 4. **Follow the Walkthrough, then actually run Verify** — "Running" ≠ "ready".
    Don't report success until the service answers a real request.
-5. **If the skills fall short, fold the fix back** into the relevant `SKILL.md` /
-   `reference/*.md` — that's how a live run improves the skills (see each path's
-   "skill gaps folded back" section for examples).
+5. **Maintainers of this plugin: if the skills fall short, fold the fix back** into the
+   relevant `SKILL.md` / `reference/*.md` — that's how a live run improves the skills (see
+   each path's "skill gaps folded back" section for examples). A run on a user's task
+   leaves the plugin's files alone.
 
 ## Status legend
 

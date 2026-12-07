@@ -67,7 +67,7 @@ If a tool named here is missing from the session's tool list, say so and use the
 - Never echo a registry credential value (username/password/token) or a secret value into chat, a log, or a committed file. Both are write-only by design; keep them that way.
 - Read the registered SSH keys before replacing them. `update-ssh-keys` overwrites the whole set; a send that omits an existing key deletes it.
 - Verify every create/update by reading the resource back; verify every delete by a read-back showing absence.
-- State the storage cost before creating a network or global volume and the total hourly price before creating a cluster. For a cluster, wait for the user's explicit go as well.
+- State the storage cost before creating a network or global volume and the total hourly price before creating a cluster, and create each only after the user's go.
 - A delete rejected because the resource is in use is a correct API response. Report it and stop; do not force-detach or delete the dependent resource the user did not name.
 
 ## Error handling
@@ -77,7 +77,7 @@ If a tool named here is missing from the session's tool list, say so and use the
 - A registry read that omits `username`/`password` is expected (write-only), not a bug.
 - A secret read that omits the value is expected (write-only), not a bug; a create rejected with `409` means the name is taken. Names are immutable, so pick another or rotate the existing secret with `update-secret`.
 - `update-secret` carrying both a value and a description is not atomic: if the description write fails after the value rotated, the error response comes back with the new value already in effect. Send the two in separate calls when that partial outcome matters.
-- A cluster update that tries to change compute, type, or container config is rejected, because that endpoint renames only. Report it, offer the console's Scale cluster for the pod count, and delete-and-recreate for anything else, with the price restated.
+- A cluster update that tries to change compute, type, or container config is rejected, because that endpoint renames only. Report it, offer the console's Scale cluster for the pod count, and delete-and-recreate for anything else, with the price restated and a new go before the create.
 
 ## Report template — resource inventory
 
@@ -90,4 +90,4 @@ concern (cost, stuck resources), the verdict in one sentence.
 
 ## Contract
 
-The cross-journey answer contract (definite facts from reads, commit-don't-hedge, mutations bind to this conversation's creations, a standalone final message, honest failure, granted tools only) is defined in the `runpod-mcp` skill and applies to every reply from this journey. If the `runpod-mcp` skill has not been loaded in this conversation, load it now, before the next tool call: its rules on which resources you may change, when a request is the go, and when to stop for the user are not repeated here.
+The cross-journey answer contract (definite facts from reads, commit-don't-hedge, mutations bind to this conversation's creations, a standalone final message, honest failure, granted tools only) is defined in the `runpod-mcp` skill and applies to every reply from this journey. If the `runpod-mcp` skill has not been loaded in this conversation, load it now, before the next tool call: its rules on which resources you may change, which creates wait for the user's go, and when to stop for the user are not repeated here.
