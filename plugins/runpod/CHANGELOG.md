@@ -6,6 +6,13 @@
 All notable changes to the `runpod` plugin are documented here. This project
 follows [Semantic Versioning](https://semver.org/).
 
+## [2.5.0](https://github.com/runpod/runpod-plugins-official/compare/v2.4.4...v2.5.0) (2026-12-07)
+
+
+### Features
+
+* **runpod:** ask before billable creates and keep nothing from the user ([#141](https://github.com/runpod/runpod-plugins-official/issues/141)) ([3216632](https://github.com/runpod/runpod-plugins-official/commit/3216632052f20191e7dea3c3b1813505cc033b24))
+
 ## [2.4.4](https://github.com/runpod/runpod-plugins-official/compare/v2.4.3...v2.4.4) (2026-12-04)
 
 
