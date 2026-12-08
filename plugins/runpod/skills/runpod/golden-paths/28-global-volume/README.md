@@ -1,21 +1,21 @@
 ---
-lanes: [runpod-mcp, rest, ssh, hf]
+lanes: [runpod-mcp, runpodctl, rest, ssh, hf]
 mcp: partial
 concepts: [global-volume, network-volume, data-center, pod, cpu-pod, pod-volume-disk, container-disk, gpu-type, gpu-availability, pod-ssh-access, serverless-endpoint, endpoint-autoscaling, worker, credit-balance]
 status: spec-checked
 verified: "2026-11-13"
-evals: [runpod/evals/global-volume-shared-files]
+evals: [runpod/evals/global-volume-shared-files, runpod/evals/route-global-volume-upload]
 ---
 
 # Golden path 28 — share model files across data centers with a global volume
 
-> **Status:** spec-checked 2026-11-13 — checked against the REST v2 spec (`/v2/global-volumes`, `Mounts.global`, `EndpointMountsInput`) and the public global volume docs; the name-only create, the CPU Pod mount and its default path, the `409` on a mounted delete and the `400` on a CPU endpoint come from the concept rules' live probes. Steps 3, 5 and 6 (the GPU fill Pod, the GPU endpoint and the request) are spec-only, with no live run. **Evals:** [global-volume-shared-files](../../evals/global-volume-shared-files.eval.md). Status key: [golden-paths README](../README.md#status-legend).
+> **Status:** spec-checked 2026-11-13 — checked against the REST v2 spec (`/v2/global-volumes`, `Mounts.global`, `EndpointMountsInput`) and the public global volume docs; the name-only create, the CPU Pod mount and its default path, the `409` on a mounted delete and the `400` on a CPU endpoint come from the concept rules' live probes. Steps 3, 5 and 6 (the GPU fill Pod, the GPU endpoint and the request) are spec-only, with no live run, and the upload in step 2 has no live run. **Evals:** [global-volume-shared-files](../../evals/global-volume-shared-files.eval.md), [route-global-volume-upload](../../evals/route-global-volume-upload.eval.md). Status key: [golden-paths README](../README.md#status-legend).
 
 **Goal:** put model files on one global volume once, mount it on GPU compute in whatever data
 center has stock, check that the compute reads the files, and clean up.
 
 **Status:** DOCUMENTED — spec-checked 2026-11-13
-**Lane(s):** runpod-mcp or REST v2 (volume, Pods, endpoint) · SSH + `hf` (writing the files)
+**Lane(s):** runpod-mcp or REST v2 (volume, upload URLs, Pods, endpoint) · runpodctl or `curl` (uploading files) · SSH + `hf` (a fill Pod)
 
 ## When to use this
 
@@ -40,7 +40,9 @@ Limits, mount paths and rates: [`runpod-usage` storage](../../../runpod-usage/re
 ## Prerequisites
 
 - The [shared prerequisites](../README.md#before-you-run-any-path-shared-prerequisites),
-  including an SSH key registered on the account before the fill Pod is created.
+  including an SSH key registered on the account before a fill Pod is created.
+- To upload files from the machine you run on, a shell with runpodctl or `curl`, and an API
+  key that can write.
 - For a Hugging Face model, the `hf` CLI on the Pod
   ([setup](../../../runpod-companion-clis/reference/huggingface-setup.md)) and a token for a
   gated repo.
@@ -53,10 +55,11 @@ Limits, mount paths and rates: [`runpod-usage` storage](../../../runpod-usage/re
    the volume bills for stored data plus per-request fees: the account's first 100 GB of
    stored data is free, requests bill from the first one, with writes, creates and lists
    priced above reads, and it is deleted 15 days after the account balance reaches $0.
-   In the same message give the hourly price of the CPU fill Pod in step 2 (the flavor's
-   per-vCPU price from `list-cpu-types` times the vCPU count) and of the endpoint's GPU pools
-   in step 5 (`list-gpu-types` with `product:["SERVERLESS"]`), so one go covers the volume,
-   the fill Pod and the endpoint; the GPU fill Pod in step 3 has its own price and its own go.
+   In the same message give the hourly price of the CPU fill Pod, when step 2 needs one (the
+   flavor's per-vCPU price from `list-cpu-types` times the vCPU count), and of the endpoint's
+   GPU pools in step 5 (`list-gpu-types` with `product:["SERVERLESS"]`), so one go covers the
+   volume, the fill Pod and the endpoint; the GPU fill Pod in step 3 has its own price and its
+   own go.
    Once they say go, create the volume with a `name` and nothing else, through MCP
    `create-global-volume` or REST v2:
 
@@ -71,10 +74,41 @@ Limits, mount paths and rates: [`runpod-usage` storage](../../../runpod-usage/re
    number of global volumes and a create past the cap is answered `400`, so read
    `list-global-volumes` first and reuse one that fits.
 
-2. **Write the files from a short-lived Pod.** Any data center works. A CPU Pod created
-   through the API is enough to download files (see the CPU note under Gotchas). Create it with
-   MCP `create-pod` or `POST https://api.runpod.io/v2/pods`; if the create is refused, go to
-   step 3:
+2. **Put the files on the volume.** Files on the machine you run on go up with no Pod:
+   `runpodctl global-volume upload <global-volume-id> ./<model> <model>` sends a file or folder
+   and resumes when rerun, and `runpodctl global-volume ls <global-volume-id> <model>/ --recursive`
+   lists it to compare with the source. Without runpodctl, use upload URLs that the API issues:
+
+   - Ask for the URLs through the Runpod MCP's global volume file tools, where the connected
+     server serves them, or REST v2's global volume file routes. Give each file's path
+     relative to the volume root (`<model>/config.json` reads as
+     `/workspace-global/<model>/config.json` in a Pod that mounts the volume there) and its
+     exact size in bytes. The API returns one URL per file; the live tool schema or the
+     REST v2 reference states how many files a call takes, the largest file a URL accepts
+     and how long a URL lasts.
+   - Send each file yourself, straight to its URL, as an HTTP `PUT` with no `Authorization`
+     header. The bytes never pass through the MCP server or the API:
+
+     ```bash
+     curl --fail --upload-file ./<model>/config.json "<upload-url>"
+     ```
+
+     Storage refuses an upload whose size differs from the declared one or whose URL has
+     expired; ask for a new URL. An upload to a path that already holds a file replaces it.
+     In a session without a shell, give the user the URLs and the command.
+   - List the volume's files through the same tools or routes and compare names and sizes
+     with the source.
+
+   Nothing else is created: the volume bills for the files as stored data and for each
+   upload and list as a request, and no Pod runs.
+
+   Files that are not on your machine, such as a Hugging Face model, go through a short-lived
+   Pod that downloads them straight onto the volume, so the bytes travel once. runpodctl sends
+   a large local file in parts; without it, a file larger than a URL accepts takes the same
+   Pod: copy it onto the mounted path with `scp` over the Pod's `ssh.direct`. Any data center
+   works. A CPU Pod created through the API is enough to download files (see the CPU note
+   under Gotchas). Create it with MCP `create-pod` or `POST https://api.runpod.io/v2/pods`; if
+   the create is refused, go to step 3:
 
    ```json
    {
@@ -140,8 +174,8 @@ Limits, mount paths and rates: [`runpod-usage` storage](../../../runpod-usage/re
    files and compare them as in step 2, with the same rule: if a command fails, delete the Pod
    before you report the failure.
 
-4. **Delete the fill Pod** (`delete-pod`). The files stay on the volume. Delete it rather than
-   stopping it: a stopped Pod still counts as mounting the volume.
+4. **Delete the fill Pod, if you used one** (`delete-pod`). The files stay on the volume.
+   Delete it rather than stopping it: a stopped Pod still counts as mounting the volume.
 
 5. **Attach the volume to the GPU compute, without pinning a data center.** All files must be
    in place before the workers start. For a queue endpoint, `create-endpoint` or
@@ -174,6 +208,7 @@ Limits, mount paths and rates: [`runpod-usage` storage](../../../runpod-usage/re
 ## Verify
 
 - `get-global-volume` returns the id and name.
+- The volume's file list shows every source file at its source size.
 - `get-endpoint` lists the volume under `mounts.global`, with `mounts.network` empty, and the
   request from step 6 returned real output.
 - On a GPU Pod, `get-pod` shows the `mounts.global[0].path` you set, and `ls` on that path over
@@ -203,6 +238,8 @@ Limits, mount paths and rates: [`runpod-usage` storage](../../../runpod-usage/re
   the official ComfyUI template, cannot use it as its primary volume; mount it at a second
   path for model files. A tool that relies on locks or renames, such as `hf download`, can
   fail writing to it directly; step 2 downloads to the container disk and copies instead.
+- **An upload URL works for whoever holds it until it expires.** Keep URLs out of logs and
+  shared output, and ask for them right before the upload.
 - **Delete is refused while mounted.** `delete-global-volume` answers `409` while any Pod,
   stopped Pods included, or endpoint still mounts it, and detaches or terminates nothing for
   you. A delete that succeeds removes the data for good.
@@ -210,10 +247,10 @@ Limits, mount paths and rates: [`runpod-usage` storage](../../../runpod-usage/re
 ## Cost & cleanup
 
 - The volume bills for stored data plus requests until it is deleted, with the account's
-  first 100 GB of stored data free; rates are in
+  first 100 GB of stored data free; each upload and list is a request. Rates are in
   [`runpod-usage` storage](../../../runpod-usage/reference/storage.md#global-volume-any-data-center).
   Turn on low-balance notifications: at a $0 balance it is flagged and deleted after 15 days.
-- The fill Pod bills while it runs, per vCPU per hour for a CPU Pod and at the GPU rate from
+- A fill Pod bills while it runs, per vCPU per hour for a CPU Pod and at the GPU rate from
   step 3 for a GPU Pod; delete it as soon as the copy checks out or fails. Endpoint workers
   bill while they run; `workers.min: 0` lets the endpoint scale to zero.
 - Clean up in this order: `delete-pod` for every Pod that mounts the volume, `delete-endpoint`
@@ -226,3 +263,5 @@ Limits, mount paths and rates: [`runpod-usage` storage](../../../runpod-usage/re
 - A live run should record the GPU endpoint and GPU Pod mounts, a worker reading the files at
   `/runpod-volume`, whether `hf download` writes straight onto the volume or needs the
   container-disk copy, and the cold-start time of a model loaded from it.
+- A live run should also record a folder upload through the URLs with `curl`, and what
+  storage answers to an expired URL or a body of the wrong size.
