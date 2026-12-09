@@ -2,7 +2,7 @@
 name: runpod-mcp
 description: >-
   Manage Runpod infrastructure through the connected Runpod MCP server's tool
-  calls (pods, serverless endpoints and jobs, templates, network volumes,
+  calls (pods, serverless endpoints and jobs, templates, network and global volumes,
   registry credentials, secrets, clusters, the GPU/CPU catalog, and billing),
   and connect the hosted server when it is missing. Load it
   before the first Runpod MCP tool call of a request: it routes the task to the
@@ -14,7 +14,7 @@ compatibility: Linux, macOS, Windows
 metadata:
   author: runpod
   version: "2.5.0" # x-release-please-version
-  concepts: [runpod-platform, pod, serverless-endpoint, job, template, network-volume, registry-credential, gpu-type, log-stream, api-key, api-rate-limit, hub-repo]
+  concepts: [runpod-platform, pod, serverless-endpoint, job, template, network-volume, global-volume, registry-credential, gpu-type, log-stream, api-key, api-rate-limit, hub-repo]
 license: Apache-2.0
 ---
 
@@ -149,6 +149,13 @@ model uploads; SSH or the console web terminal for an interactive shell, a port
 forward or `scp`/`rsync`; the endpoint's `/batch` routes over HTTPS for a batch of requests; the Flash
 SDK for code-first Serverless deploys; the console for Pod migration. Never
 improvise a fake capability or silently drop that part of the task.
+
+Global volume files are the exception to file transfer: where the served list
+has the global volume file tools, they issue one upload or download URL per
+file, and your own shell sends the bytes with `curl`, never through a tool
+argument ([golden path 28](../runpod/golden-paths/28-global-volume/README.md)).
+With runpodctl installed, `runpodctl global-volume upload` and `download` move
+them instead.
 
 Check the served tool list before calling anything a gap: account secrets and
 Instant Clusters were console-only once and are served tools now. The workaround

@@ -12,7 +12,7 @@ compatibility: Linux, macOS, Windows
 metadata:
   author: runpod
   version: "2.5.0" # x-release-please-version
-  concepts: [runpodctl, pod, cpu-pod, serverless-endpoint, template, network-volume, hub-repo, ssh-key, file-transfer, model-store, volume-cache]
+  concepts: [runpodctl, pod, cpu-pod, serverless-endpoint, template, network-volume, global-volume, hub-repo, ssh-key, file-transfer, model-store, volume-cache]
 license: Apache-2.0
 ---
 
@@ -92,7 +92,7 @@ Full code table, `cli_error` vs `usage_error`, plain-text exceptions, the exact 
 - **A service on a pod** (Ollama, ComfyUI, a dev server): declare its `--ports` and `--env` at creation when possible (`runpodctl pod update` can change them on an existing pod), then follow the pod development loop in `runpod-usage` (`reference/pod-workflows.md`): SSH-exec the install, bind to `0.0.0.0`, poll the proxy URL until it answers.
 - **SSH:** connection details from `runpodctl pod get <pod-id>` or `runpodctl ssh info <pod-id>`. runpodctl has **no interactive-shell command**: `ssh info` returns the connection command + key but does not connect, so run `ssh user@host "command"` yourself.
 - Network volumes are location-sensitive: pick the data center from the GPU stock read (`datacenter list`, or `gpu list --include-unavailable`) before creating the volume, and create it once. If `pod create` is then refused for stock, re-read stock: retry once with the same volume when its data center shows stock; otherwise ask the user (wait, another GPU type there, the console's Deploy when available, or a move to another data center, which is the user's call). Never delete the volume to try another data center; on a move, name it in the hand-back (id, data center, storage cost) and delete it only when the user asks. Move data onto or off a volume with `network-volume upload` / `download` (v3.1.0+, resumable); `send` / `receive` for machine to machine.
-- **Before a create that bills** (`pod create`, `serverless create`, `network-volume create`), tell the user what the command creates and its price, and run it only on their go; any change that moves the price, such as a GPU type or pool the plan did not price, needs a new go. A command handed to the user carries its price. Where the price comes from, and what to do when nobody can reply: [development loop, step 3](../runpod-usage/reference/development-loop.md#3-plan-resources).
+- **Before a create that bills** (`pod create`, `serverless create`, `network-volume create`, `global-volume create`), tell the user what the command creates and its price, and run it only on their go; any change that moves the price, such as a GPU type or pool the plan did not price, needs a new go. A command handed to the user carries its price. Where the price comes from, and what to do when nobody can reply: [development loop, step 3](../runpod-usage/reference/development-loop.md#3-plan-resources).
 - Clean up paid resources after tests: serverless endpoints, pods, and temporary volumes created for validation.
   - **Cost guard:** remove the pod when the work is done (`runpodctl pod remove <pod-id>`); a stopped pod still bills for disk and any volume. Unattended deadline: [pod-workflows](../runpod-usage/reference/pod-workflows.md#2-provision) (schedule a stop from inside the pod).
   - **Attached volume:** to delete a network volume, remove the pod using it first.
@@ -212,6 +212,19 @@ Exact flags: `runpodctl network-volume <action> --help`.
 **Upload/download** use the volume's S3 API, so they need **S3 API keys** (`RUNPOD_S3_ACCESS_KEY` / `RUNPOD_S3_SECRET_KEY`), separate from the API key, and a [data center with the S3 API](https://docs.runpod.io/storage/s3-api). On `transfer_incomplete`, rerun the same command; resume rules, `--force` and partial files: [command-reference File Transfer](reference/command-reference.md#file-transfer).
 
 > **No storage-tier flag.** `create` provisions the data center's **default** tier; there's no `--type`. For a **High-Performance** volume use the console (a ⚡ data center's toggle), a raw **v2 REST** call (`POST https://v2-rest.runpod.io/v2/network-volumes` with `"type":"HIGH_PERFORMANCE"`), or the MCP `create-network-volume` tool's `volumeType` (`STANDARD` | `HIGH_PERFORMANCE`). Tier is immutable after creation. Launch details: golden path [21](../runpod/golden-paths/21-storage-tiers/README.md).
+
+### Global Volumes (alias: gv)
+
+```bash
+runpodctl global-volume list | get <volume-id> | delete <volume-id>
+runpodctl global-volume create --name "x"
+runpodctl global-volume upload <volume-id> <local-path> [remote-path]
+runpodctl global-volume download <volume-id> <remote-path> [local-path]   # "/" = whole volume
+runpodctl global-volume ls <volume-id> [path] [--recursive]
+runpodctl global-volume rm <volume-id> <path> [--recursive]               # deletes files, not the volume
+```
+
+**Upload/download** need only the API key: no S3 API keys and no data center. They skip unchanged files and resume like the network volume commands; on `transfer_incomplete`, rerun the same command. Mounts, limits and billing: [golden path 28](../runpod/golden-paths/28-global-volume/README.md).
 
 ### Models (Model Repository)
 

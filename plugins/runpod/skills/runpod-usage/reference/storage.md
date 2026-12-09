@@ -113,6 +113,11 @@ no data-center constraint. It is usage-billed, so it has no size: create it with
   network volumes or a global volume, not both.
 - **Delete** removes the stored data and is refused with `409` while any pod (stopped pods
   count) or endpoint mounts it.
+- **Files without a pod:** `runpodctl global-volume upload` and `download` move them with the
+  API key alone. Without runpodctl, the API issues one upload or download URL per file (Runpod
+  MCP or REST v2), and your own HTTP client sends the bytes. Files from a remote source, such as
+  a Hugging Face model, go through a short-lived pod that downloads them onto the volume.
+  Steps: [golden path 28](../../runpod/golden-paths/28-global-volume/README.md).
 - **Limits (beta):** object-backed, so no file locking, atomic rename, hard links or
   permission bits. A template that installs a Python environment into `/workspace` (the
   official ComfyUI template, for one) cannot use it as its primary volume; mount it at a
