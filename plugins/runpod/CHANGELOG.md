@@ -6,6 +6,13 @@
 All notable changes to the `runpod` plugin are documented here. This project
 follows [Semantic Versioning](https://semver.org/).
 
+## [2.6.0](https://github.com/runpod/runpod-plugins-official/compare/v2.5.0...v2.6.0) (2026-12-09)
+
+
+### Features
+
+* CON-1235: Get structured JSON from Public Endpoint text models ([#146](https://github.com/runpod/runpod-plugins-official/issues/146)) ([2438db9](https://github.com/runpod/runpod-plugins-official/commit/2438db9af9a647fa95011d9d97985783baa45a63))
+
 ## [2.5.0](https://github.com/runpod/runpod-plugins-official/compare/v2.4.4...v2.5.0) (2026-12-07)
 
 
