@@ -89,8 +89,11 @@ SSH-over-TCP form from golden path [07](../07-network-volume-handoff/README.md)/
 Every `ssh` below uses `"$IP"`/`"$PORT"`/`"$KEY"`:
 ```bash
 runpodctl pod get <pod-id>                             # poll until it has a runtime
-eval "$(runpodctl ssh info <pod-id> | python3 -c \
-  'import sys,json; d=json.load(sys.stdin); print(f"IP={d[\"ip\"]} PORT={d[\"port\"]} KEY={d[\"ssh_key\"][\"path\"]}")')"
+# Set POD_ID to the test Pod ID. Continue only after all four assignments succeed.
+SSH_INFO=$(runpodctl ssh info "$POD_ID") &&
+IP=$(jq -er '.ip | strings | select(length > 0)' <<< "$SSH_INFO") &&
+PORT=$(jq -er '.port | tonumber | select(. > 0 and . <= 65535)' <<< "$SSH_INFO") &&
+KEY=$(jq -er '.ssh_key.path | strings | select(length > 0)' <<< "$SSH_INFO")
 ```
 Two options for the training run itself:
 

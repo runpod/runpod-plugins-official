@@ -35,6 +35,16 @@ The companion CLI and cloud migration audits also flagged E004. The transfer gui
 - Two containers from the minimal Pod image generated distinct SSH host keys at startup. SSH and SCP worked. Reusing a saved host identity with the second container failed. The readiness page returned 200 and a file outside its directory returned 404.
 - Repository CI checks skill metadata, guide links, scanner behavior and supported Python versions. These checks do not exercise a paid deployment or rerun the marketplace audit.
 
+### Paid tests on the Runpod employee account, 2026-12-11
+
+| Golden path | Live result |
+| --- | --- |
+| 04 and 08 | An RTX 4090 completed 20 TinyLlama LoRA training steps on 200 rows in EU-RO-1. The adapter file contained 4,517,152 bytes. After Pod deletion, the documented Flash handler loaded the adapter from the same volume and returned generated text. The test used Runpod SDK 2.5.0. |
+| 10 | The test copied a 1 MiB fixture through SSH between volumes in EU-RO-1 and CA-MTL-1. A queue endpoint with both volumes returned the expected SHA-256 from EU-RO-1. A second endpoint restricted to CA-MTL-1 returned the same digest. The test covered both mounts. Automatic failover and the production S3 transfer command were outside this run. |
+| 16 | An owned receiver recorded three POST requests for one synthetic job. Each contained the completed job ID and expected output. The receiver returned HTTP 500 twice, then HTTP 200. |
+
+The test removed its Flash app, four endpoints, two Pods, two worker templates, and two volumes. The API confirmed that all recorded resource IDs were absent.
+
 ### Independent scan of the shipped files
 
 Cisco AI Skill Scanner 2.3.3 scanned all 18 skill directories from clean Git exports. Both runs used the default rules and behavioral analysis. Neither run used an LLM service, uploaded files, or suppressed findings.

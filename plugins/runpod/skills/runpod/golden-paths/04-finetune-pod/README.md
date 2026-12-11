@@ -77,8 +77,11 @@ runpodctl pod create --name ft-train \
 runpodctl pod get <pod-id>                              # poll until it has a runtime
 # once the runtime is up, read ip / port / key from `ssh info` (JSON) into shell vars —
 # the SSH-over-TCP form golden paths 06/07 use. Every ssh/scp below uses "$IP"/"$PORT"/"$KEY":
-eval "$(runpodctl ssh info <pod-id> | python3 -c \
-  'import sys,json; d=json.load(sys.stdin); print(f"IP={d[\"ip\"]} PORT={d[\"port\"]} KEY={d[\"ssh_key\"][\"path\"]}")')"
+# Set POD_ID to the test Pod ID. Continue only after all four assignments succeed.
+SSH_INFO=$(runpodctl ssh info "$POD_ID") &&
+IP=$(jq -er '.ip | strings | select(length > 0)' <<< "$SSH_INFO") &&
+PORT=$(jq -er '.port | tonumber | select(. > 0 and . <= 65535)' <<< "$SSH_INFO") &&
+KEY=$(jq -er '.ssh_key.path | strings | select(length > 0)' <<< "$SSH_INFO")
 # → IP=213.173.108.151 PORT=17740 KEY=/Users/you/.runpod/ssh/RunPod-Key-Go
 ```
 > A brand-new pod can draw a bad machine where the runtime never becomes ready
