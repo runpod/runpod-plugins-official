@@ -3,7 +3,8 @@
 # `--ignore-installed cryptography runpod`) because `runpod` pulls a newer
 # cryptography than the base's Debian-managed one, which pip can't uninstall.
 # On a pod, install the same way:
-#   pip install --break-system-packages faster-whisper
+#   pip install --break-system-packages faster-whisper==1.2.1 av==16.1.0
 #   pip install --break-system-packages --ignore-installed cryptography runpod
 runpod
-faster-whisper
+faster-whisper==1.2.1
+av==16.1.0

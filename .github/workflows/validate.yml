@@ -13,6 +13,7 @@ jobs:
     outputs:
       changed: ${{ steps.paths.outputs.changed }}
       minimal_pod: ${{ steps.paths.outputs.minimal_pod }}
+      whisper: ${{ steps.paths.outputs.whisper }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -36,7 +37,39 @@ jobs:
               minimal = any(path == '.github/workflows/validate.yml' or path.startswith(
                   'plugins/runpod/skills/runpod/golden-paths/22-minimal-pod-image/template/') for path in paths)
               output.write(f'minimal_pod={str(minimal).lower()}\n')
+              whisper = any(path == '.github/workflows/validate.yml' or path.startswith(
+                  'plugins/runpod/skills/runpod/golden-paths/09-custom-serverless-dev-loop/template/') for path in paths)
+              output.write(f'whisper={str(whisper).lower()}\n')
           PY
+
+  whisper-audio:
+    needs: example-changes
+    if: needs.example-changes.outputs.whisper == 'true'
+    runs-on: blacksmith-2vcpu-ubuntu-2404
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Decode audio with the example dependencies
+        working-directory: plugins/runpod/skills/runpod/golden-paths/09-custom-serverless-dev-loop/template
+        run: |
+          python -m pip install -r requirements.txt
+          python - <<'PYTEST'
+          from io import BytesIO
+          import wave
+
+          from faster_whisper.audio import decode_audio
+
+          audio = BytesIO()
+          with wave.open(audio, "wb") as wav:
+              wav.setparams((1, 2, 16000, 0, "NONE", ""))
+              wav.writeframes(bytes(32000))
+          audio.seek(0)
+          samples = decode_audio(audio, sampling_rate=16000)
+          assert len(samples) == 16000 and not samples.any()
+          PYTEST
 
   minimal-pod-image:
     needs: example-changes

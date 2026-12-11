@@ -115,7 +115,7 @@ scp -i "$KEY" -o StrictHostKeyChecking=accept-new -P "$PORT" \
 # then install deps + run the pod-mode self-test over SSH (no image rebuild per change):
 # faster-whisper installs clean; runpod needs two extra pip flags on this base (see below)
 ssh -i "$KEY" -o StrictHostKeyChecking=accept-new -p "$PORT" root@"$IP" 'cd /app && \
-  pip install --break-system-packages faster-whisper && \
+  pip install --break-system-packages faster-whisper==1.2.1 av==16.1.0 && \
   pip install --break-system-packages --ignore-installed cryptography runpod && \
   python3 handler.py'         # MODE_TO_RUN defaults to "pod" → runs once on the JFK sample
 ```
@@ -127,6 +127,8 @@ device=cuda compute_type=float16
 ------- MODEL READY -------
 RESULT: {'text': 'And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country.', 'language': 'en', 'duration': 11.0}
 ```
+Keep the PyAV pin with faster-whisper 1.2.1. Its decoder passes `metadata_errors` to PyAV. PyAV 19.0.2 rejects that argument when transcription starts.
+
 Edit `handler.py`, re-run, repeat. Each `pip install` / `apt-get install` you needed
 **goes into `requirements.txt` / the Dockerfile** — that list is the whole deliverable
 of this step.
