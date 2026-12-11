@@ -54,7 +54,7 @@ jobs:
             docker run -d --name "$name" -p 127.0.0.1::8000 minimal-pod:test
             port=$(docker port "$name" 8000/tcp | cut -d: -f2)
             url="http://127.0.0.1:$port"
-            page=$(curl --retry 20 --retry-connrefused --retry-delay 1 -fsS "$url/")
+            page=$(curl --retry 20 --retry-all-errors --retry-delay 1 -fsS "$url/")
             test "$page" = 'Pod ready'
             test "$(curl -sS -o /dev/null -w '%{http_code}' "$url/start.sh")" = 404
             docker exec "$name" ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub > "$RUNNER_TEMP/$name.fingerprint"
