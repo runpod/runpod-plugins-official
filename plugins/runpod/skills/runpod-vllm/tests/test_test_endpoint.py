@@ -38,17 +38,16 @@ class CredentialDestination(unittest.TestCase):
         self.assertNotIn("fixture-private-value", stderr.getvalue())
 
     def test_cli_configures_transport_to_refuse_redirects(self):
-        httpx = Mock()
         openai = Mock()
         openai.OpenAI.side_effect = RuntimeError("stop before network")
         argv = ["test_endpoint", "--base-url", "https://abc.api.runpod.ai/v1", "--model", "example"]
         with patch.object(sys, "argv", argv), patch.dict(os.environ, {"RUNPOD_API_KEY": "fixture"}), patch.dict(
-            sys.modules, {"httpx": httpx, "openai": openai}
+            sys.modules, {"openai": openai}
         ):
             with self.assertRaisesRegex(RuntimeError, "stop before network"):
                 te.main()
-        httpx.Client.assert_called_once_with(follow_redirects=False)
-        self.assertIs(openai.OpenAI.call_args.kwargs["http_client"], httpx.Client.return_value)
+        openai.DefaultHttpxClient.assert_called_once_with(follow_redirects=False)
+        self.assertIs(openai.OpenAI.call_args.kwargs["http_client"], openai.DefaultHttpxClient.return_value)
 
     def test_rejects_other_destinations(self):
         for url in ("https://other.example/v1", "https://abc.api.runpod.ai.other.example/v1",

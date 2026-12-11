@@ -40,8 +40,7 @@ to it from the public internet.
 - A verified `RUNPOD_API_KEY` ([shared prerequisites](../README.md#before-you-run-any-path-shared-prerequisites)).
 - A serverless endpoint (any handler — the `webhook` field is orthogonal to what your
   handler does). Here: a 3-line echo handler on CPU scale-to-zero.
-- A **public HTTPS receiver**. For this walkthrough we use webhook.site's API to spin one
-  up in one call; in production this is a route on your own server.
+- A public HTTPS receiver that the user controls and authorizes to receive the complete job input and output.
 
 ## The shape (what you send, what you get back)
 ```
@@ -56,16 +55,9 @@ it). Runpod POSTs to it once the job reaches a terminal state (`COMPLETED` / `FA
 
 ## Walkthrough (verified commands)
 
-### 1. Stand up a public receiver (webhook.site, one call)
-```bash
-# create a token → your receiver URL is https://webhook.site/<uuid>
-UUID=$(curl -s -X POST https://webhook.site/token -H 'Content-Type: application/json' -d '{}' | jq -r .uuid)
-echo "receiver: https://webhook.site/$UUID"
-# read what arrived later with:
-#   curl -s "https://webhook.site/token/$UUID/requests?sorting=newest" | jq '.data[].content'
-```
-In production this step is instead "have a route like `POST /runpod/webhook` deployed and
-publicly reachable." Any receiver that returns `200` works.
+### 1. Select the receiver
+
+Set `WEBHOOK_URL` to the approved HTTPS route on your server. Configure it to accept a POST and return a 2xx response. The recorded test used a public request inspector with synthetic data.
 
 ### 2. Deploy a tiny endpoint (skip if you already have one)
 The handler is irrelevant to webhooks — this echo handler just proves the round trip:
@@ -103,17 +95,15 @@ runpodctl serverless create --template-id <template-id> --name gp16-echo-ep \
 EP=<endpoint-id>
 curl -s -X POST "https://api.runpod.ai/v2/$EP/run" \
   -H "Authorization: Bearer $RUNPOD_API_KEY" -H 'Content-Type: application/json' \
-  -d "{\"input\":{\"x\":1},\"webhook\":\"https://webhook.site/$UUID\"}"
+  --data "$(jq -cn --arg url "${WEBHOOK_URL:?Set the approved HTTPS receiver}" '{input:{x:1},webhook:$url}')"
 # → {"id":"d7c6aa87-...-u1","status":"IN_QUEUE"}
 ```
 `/run` returns immediately with the job id. **You don't poll** — the result will be POSTed
 to your webhook when the job finishes.
 
 ## Verify it works (the actual delivered callback)
-Reading the receiver after the job completed (real capture, 2026-07-13):
-```bash
-curl -s "https://webhook.site/token/$UUID/requests?sorting=newest" | jq '.data[0] | {method, content}'
-```
+Check your receiver for a POST with the submitted job ID. The original receiver captured this synthetic job on 2026-07-13:
+
 ```json
 {
   "method": "POST",
@@ -136,13 +126,8 @@ payload with `output.echo` matching the submitted `input`.
 ### Retry-on-failure (also verified live)
 Runpod expects a `2xx` from your receiver. If it doesn't get one, it **retries up to 2 more
 times with a delay between attempts** (docs: 10-second delay). Proven by pointing a job at a
-receiver hard-coded to return `500`:
-```bash
-# a token that always answers 500
-UUID_FAIL=$(curl -s -X POST https://webhook.site/token -H 'Content-Type: application/json' \
-  -d '{"default_status":500}' | jq -r .uuid)
-# ...submit a /run with webhook https://webhook.site/$UUID_FAIL, then count deliveries
-```
+test receiver configured to return `500`. To verify retries, use a dedicated route on your own test receiver and count requests for the same synthetic job ID.
+
 Observed: **3 delivery attempts** for the one job (1 initial + 2 retries), consistent with
 "up to 2 more times." Delivery timestamps: `15:36:22`, `15:36:27`, `15:36:42`. After the
 retries are exhausted Runpod gives up — the job itself still `COMPLETED` (the webhook
@@ -179,7 +164,7 @@ runpodctl serverless list && runpodctl template list && runpodctl pod list   # c
 Endpoint is CPU scale-to-zero (`workersMin 0`), ~$0 idle — deleted anyway. The pushed image
 (`<your-registry>/gp16-echo:v1`, public on Docker Hub) was left in place so this doc references
 a real, pullable tag; it costs nothing. No pod or volume is created by this path.
-webhook.site tokens expire on their own (7 days) — no cleanup needed.
+Remove any temporary callback route after the test.
 
 ## Skill gaps folded back
 - New golden path: the `webhook` field is the documented push alternative to polling

@@ -28,8 +28,11 @@ Write the whole plan first, with a deadline on each step, and show it to the use
 **1. Pin and hash the inputs.** Pick a ComfyUI commit and a checkpoint revision. Record the SHA-256 of the source archive (`https://codeload.github.com/Comfy-Org/ComfyUI/tar.gz/<commit>`) and of the checkpoint (the LFS SHA-256 on the model's file page at that revision). Verify both on the Pod after the download; a mismatch stops the run.
 
 ```bash
-curl -fL -o comfy-source.tar.gz https://codeload.github.com/Comfy-Org/ComfyUI/tar.gz/<commit>
-echo "<sha256>  comfy-source.tar.gz" | sha256sum -c -
+set -eu
+curl -fL -o comfy-source.tar.gz "https://codeload.github.com/Comfy-Org/ComfyUI/tar.gz/${COMFY_COMMIT:?Set the reviewed commit}"
+echo "${COMFY_SHA256:?Set the reviewed archive digest}  comfy-source.tar.gz" | sha256sum -c -
+mkdir comfy
+tar -xzf comfy-source.tar.gz --strip-components=1 -C comfy
 ```
 
 **2. Check the base image, then install.** Run this check before the install. It passes only when the system Python has CUDA torch and cuDNN loads (a small convolution on the GPU):
@@ -42,7 +45,6 @@ python3 -c 'import torch, torch.nn.functional as F; assert torch.cuda.is_availab
 
 ```bash
 set -eu
-mkdir comfy && tar -xzf comfy-source.tar.gz --strip-components=1 -C comfy
 python3 -m venv --system-site-packages comfy-venv
 python3 -m pip freeze | grep -E '^(torch|torchvision|torchaudio)==' > torch-constraints.txt
 comfy-venv/bin/python -m pip install --no-input --no-cache-dir -c torch-constraints.txt -r comfy/requirements.txt
@@ -53,7 +55,6 @@ comfy-venv/bin/python -m pip freeze > installed-packages.txt
 
 ```bash
 set -eu
-mkdir comfy && tar -xzf comfy-source.tar.gz --strip-components=1 -C comfy
 python3 -m venv comfy-venv
 printf 'torch==<version>\ntorchvision==<version>\ntorchaudio==<version>\n' > torch-constraints.txt
 comfy-venv/bin/python -m pip install --no-input --no-cache-dir -c torch-constraints.txt -r comfy/requirements.txt

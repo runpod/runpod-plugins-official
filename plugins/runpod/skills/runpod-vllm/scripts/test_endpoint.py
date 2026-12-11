@@ -118,16 +118,18 @@ def main():
     if not valid_destination(ARGS.base_url, pod_key=pod_key):
         ap.error("use a Runpod endpoint gateway, or select VLLM_API_KEY for a Pod URL")
 
-    import httpx
-    from openai import OpenAI  # imported here so the pure helpers can be tested without the SDK
+    from openai import DefaultHttpxClient, OpenAI  # imported here so the pure helpers can be tested without the SDK
 
     client = OpenAI(base_url=ARGS.base_url, api_key=api_key, timeout=ARGS.timeout,
-                    http_client=httpx.Client(follow_redirects=False))
+                    http_client=DefaultHttpxClient(follow_redirects=False))
 
     # 0. Wait for the server: covers image pull, weight download, compile.
     t0 = time.monotonic()
     deadline = t0 + max(ARGS.wait_for_ready, 0)
-    while True:
+    first_probe = True
+    last_error = ""
+    while first_probe or time.monotonic() < deadline:
+        first_probe = False
         try:
             remaining = deadline - time.monotonic()
             probe = client.with_options(timeout=min(ARGS.timeout, max(remaining, 10.0)), max_retries=0)
@@ -137,11 +139,12 @@ def main():
                 finish()
             break
         except Exception as e:  # noqa: BLE001 - any error means "not ready yet"
-            remaining = deadline - time.monotonic()
-            if remaining <= 0:
-                record("wait_ready", False, f"{type(e).__name__}: {e}", time.monotonic() - t0)
-                finish()
+            last_error = f"{type(e).__name__}: {e}"
+            remaining = max(0.0, deadline - time.monotonic())
             time.sleep(min(15.0, remaining))
+    else:
+        record("wait_ready", False, last_error, time.monotonic() - t0)
+        finish()
 
     # 1. Chat completion. The first request after a boot is often the slowest.
     t0 = time.time()

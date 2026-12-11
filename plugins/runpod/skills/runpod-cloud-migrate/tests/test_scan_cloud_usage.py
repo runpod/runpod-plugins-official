@@ -202,12 +202,7 @@ class ScanTests(unittest.TestCase):
 
     def test_credential_names_are_reported_without_values(self) -> None:
         hits = self.scan(
-            **{
-                ".env.example": (
-                    "REPLICATE_API_TOKEN=fixture-private-value\n"
-                    "FAL_KEY=fixture-private-value\n"
-                )
-            }
+            **{".env.example": ("REPLICATE_API_TOKEN=fixture-value\nFAL_KEY=fixture-value\n")}
         )
         self.assertEqual(kinds(hits, "replicate"), {"credential"})
         self.assertEqual(kinds(hits, "fal"), {"credential"})
@@ -216,7 +211,7 @@ class ScanTests(unittest.TestCase):
             with redirect_stdout(out):
                 self.assertEqual(scanner.main([self.root, *flags]), 0)
             self.assertIn(".env.example", out.getvalue())
-            self.assertNotIn("fixture-private-value", out.getvalue())
+            self.assertNotIn("fixture-value", out.getvalue())
 
     def test_binary_and_oversized_files_are_skipped(self) -> None:
         (Path(self.root) / "blob.py").write_bytes(b"\x00\x01import modal\n")

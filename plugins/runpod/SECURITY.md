@@ -34,3 +34,21 @@ The companion CLI and cloud migration audits also flagged E004. The transfer gui
 - Local Jupyter started with the example flags on loopback. Its contents API returned 403 without a token and 200 with the generated token.
 - The local HTTP check returned 200 for the readiness page and 404 for a file outside its directory.
 - Repository CI checks skill metadata, guide links, scanner behavior and supported Python versions. These checks do not exercise a paid deployment or rerun the marketplace audit.
+
+### Independent scan of the shipped files
+
+Cisco AI Skill Scanner 2.3.3 scanned all 18 skill directories from clean Git exports. Both runs used the default rules and behavioral analysis. Neither run used an LLM service, uploaded files, or suppressed findings.
+
+| Revision | Critical | High | Medium | Low |
+| --- | ---: | ---: | ---: | ---: |
+| Base `3cbda6b` | 4 | 8 | 23 | 14 |
+| Reviewed changes | 0 | 3 | 25 | 13 |
+
+All three high findings are `MDBLOCK_PYTHON_EVAL_EXEC`. Two point to the Azure model migration example. One points to the fine-tuned adapter example. Each calls the model’s `.eval()` method to select inference mode. None calls Python’s built-in `eval()` or `exec()`. Loading a model still requires a trusted artifact. The totals include every medium and low finding.
+
+To repeat the comparison, export each revision into an empty directory. Run this command inside each export:
+
+```bash
+uvx --from cisco-ai-skill-scanner==2.3.3 skill-scanner scan-all plugins/runpod/skills \
+  --use-behavioral --format json --output skill-scan.json
+```
