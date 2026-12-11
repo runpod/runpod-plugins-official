@@ -727,26 +727,21 @@ class RawHit(TypedDict):
     line: int
     generation: Gen
     resource: str
-    match: str
     note: str
-    text: str
     marker: str | None
 
 
 class Finding(TypedDict):
     """A deduplicated hit: one row per (file, line, generation) with every note
-    and match kept. This is the shape emitted under `hits` in --json output."""
+    kept. This is the shape emitted under `hits` in --json output."""
 
     prose: bool
     file: str
     line: int
     generation: Gen
     resource: str
-    match: str
-    text: str
     marker: str | None
     notes: list[str]
-    matches: list[str]
 
 
 def iter_files(root: Path) -> Iterator[Path]:
@@ -832,9 +827,7 @@ def _line_hits(
                 "line": lineno,
                 "generation": signal.generation,
                 "resource": signal.resource,
-                "match": m.group(0)[:80],
                 "note": signal.note,
-                "text": line.strip()[:200],
                 # Which marker, not just whether one was present: the two mean
                 # opposite things and the report keeps them apart.
                 "marker": ctx.whole_file_marker or ctx.marked.get(lineno),
@@ -885,7 +878,6 @@ def dedupe(hits: list[RawHit]) -> list[Finding]:
         if existing is not None:
             if h["note"] not in existing["notes"]:
                 existing["notes"].append(h["note"])
-            existing["matches"].append(h["match"])
         else:
             grouped[key] = {
                 "prose": h["prose"],
@@ -893,11 +885,8 @@ def dedupe(hits: list[RawHit]) -> list[Finding]:
                 "line": h["line"],
                 "generation": h["generation"],
                 "resource": h["resource"],
-                "match": h["match"],
-                "text": h["text"],
                 "marker": h["marker"],
                 "notes": [h["note"]],
-                "matches": [h["match"]],
             }
     return sorted(grouped.values(), key=lambda h: (h["file"], h["line"]))
 
@@ -1025,7 +1014,7 @@ def _detail_sections(by_gen: dict[Gen, list[Finding]]) -> list[str]:
         out.extend(
             (
                 f"## {LABEL[gen]}\n",
-                "| Location | Match | Action |",
+                "| Location | Resource | Action |",
                 "| --- | --- | --- |",
             )
         )
@@ -1033,7 +1022,7 @@ def _detail_sections(by_gen: dict[Gen, list[Finding]]) -> list[str]:
             notes = md_cell("<br>".join(h["notes"]))
             keep = _hit_marker_suffix(h)
             out.append(
-                f"| `{h['file']}:{h['line']}`{keep} | `{md_cell(h['matches'][0])}` | {notes} |"
+                f"| `{h['file']}:{h['line']}`{keep} | `{md_cell(h['resource'])}` | {notes} |"
             )
         out.append("")
     return out

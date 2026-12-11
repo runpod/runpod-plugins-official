@@ -1,14 +1,63 @@
 """Unit tests for the pure helpers in scripts/test_endpoint.py (no network, no openai SDK)."""
 
 import importlib.util
+import io
+import os
 import pathlib
+import sys
 import types
 import unittest
+from contextlib import redirect_stderr
+from unittest.mock import Mock, patch
 
 SCRIPT = pathlib.Path(__file__).resolve().parent.parent / "scripts" / "test_endpoint.py"
 spec = importlib.util.spec_from_file_location("test_endpoint", SCRIPT)
 te = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(te)
+
+
+class CredentialDestination(unittest.TestCase):
+    def test_gateway_and_pod_keys_have_separate_destinations(self):
+        gateways = ["https://abc.api.runpod.ai/v1", "https://api.runpod.ai/v2/abc/openai/v1/"]
+        pods = ["https://abc-8000.proxy.runpod.net/v1", "http://127.0.0.1:8000/v1"]
+        for url in gateways + pods:
+            for pod_key in (True, False):
+                with self.subTest(url=url, pod_key=pod_key):
+                    self.assertEqual(te.valid_destination(url, pod_key=pod_key), (url in pods) == pod_key)
+
+    def test_cli_blocks_reused_account_key_before_client_setup(self):
+        argv = ["test_endpoint", "--base-url", "https://abc-8000.proxy.runpod.net/v1",
+                "--api-key-env", "VLLM_API_KEY", "--model", "example"]
+        keys = {"VLLM_API_KEY": "fixture-private-value", "RUNPOD_API_KEY": "fixture-private-value"}
+        stderr = io.StringIO()
+        with patch.object(sys, "argv", argv), patch.dict(os.environ, keys, clear=True), redirect_stderr(stderr):
+            with self.assertRaises(SystemExit) as error:
+                te.main()
+        self.assertEqual(error.exception.code, 2)
+        self.assertIn("separate Pod key", stderr.getvalue())
+        self.assertNotIn("fixture-private-value", stderr.getvalue())
+
+    def test_cli_configures_transport_to_refuse_redirects(self):
+        httpx = Mock()
+        openai = Mock()
+        openai.OpenAI.side_effect = RuntimeError("stop before network")
+        argv = ["test_endpoint", "--base-url", "https://abc.api.runpod.ai/v1", "--model", "example"]
+        with patch.object(sys, "argv", argv), patch.dict(os.environ, {"RUNPOD_API_KEY": "fixture"}), patch.dict(
+            sys.modules, {"httpx": httpx, "openai": openai}
+        ):
+            with self.assertRaisesRegex(RuntimeError, "stop before network"):
+                te.main()
+        httpx.Client.assert_called_once_with(follow_redirects=False)
+        self.assertIs(openai.OpenAI.call_args.kwargs["http_client"], httpx.Client.return_value)
+
+    def test_rejects_other_destinations(self):
+        for url in ("https://other.example/v1", "https://abc.api.runpod.ai.other.example/v1",
+                    "https://api.runpod.ai@other.example/v1", "http://abc.api.runpod.ai/v1",
+                    "https://abc.api.runpod.ai:8443/v1", "https://abc.api.runpod.ai/v1?x=1",
+                    "https://abc.api.runpod.ai/v1#frag", "https://api.runpod.ai/v2/../openai/v1"):
+            for pod_key in (True, False):
+                with self.subTest(url=url, pod_key=pod_key):
+                    self.assertFalse(te.valid_destination(url, pod_key=pod_key))
 
 
 class ReasoningOf(unittest.TestCase):

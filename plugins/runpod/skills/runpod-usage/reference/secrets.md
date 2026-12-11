@@ -11,7 +11,7 @@ appears in their configuration.
 ## Use a secret
 
 1. **Create it** with a `name` and `value`. REST: `POST /v2/account/secrets`.
-   MCP: `create-secret`.
+   MCP: `create-secret`. Use a secret input outside the conversation. When tools expose arguments to the agent, enter the value in Runpod settings and give the agent only its name.
 2. **Reference it** from an environment variable on a pod, endpoint or template by setting
    the variable's value to `{{ RUNPOD_SECRET_<name> }}`.
 3. Runpod substitutes the stored value when the pod or worker boots.

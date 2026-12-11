@@ -7,6 +7,8 @@ and `flash`, with conceptual guidance and worked golden paths.
 This plugin bundles its skills (a router, the lanes it routes to, and the MCP journey skills), the hosted Runpod MCP server config
 ([`.mcp.json`](.mcp.json)), and reference material.
 
+See the [security review and test evidence](SECURITY.md) for credential handling, public services, cloud permissions and install audit findings.
+
 ## Which skill?
 
 Start with **`runpod`** — the router. It reads your task and points to the right

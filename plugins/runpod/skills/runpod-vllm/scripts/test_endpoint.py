@@ -22,6 +22,7 @@ the Qwen-style thinking switch and an image input. Exits 1 if any enabled check 
 import argparse
 import json
 import os
+import re
 import sys
 import time
 
@@ -76,6 +77,19 @@ def finish():
     sys.exit(0 if summary["all_passed"] else 1)
 
 
+def valid_destination(url: str, *, pod_key: bool) -> bool:
+    """Accept only the documented gateway routes or a Pod route with a Pod key."""
+    if pod_key:
+        return bool(re.fullmatch(
+            r"(?:https://[a-z0-9]+-[0-9]+\.proxy\.runpod\.net|http://127\.0\.0\.1:[0-9]+)/v1/?",
+            url,
+        ))
+    return bool(re.fullmatch(
+        r"https://(?:api\.runpod\.ai/v2/[a-z0-9-]+/openai|[a-z0-9-]+\.api\.runpod\.ai)/v1/?",
+        url,
+    ))
+
+
 def main():
     global ARGS
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -98,9 +112,17 @@ def main():
     if not api_key:
         ap.error(f"no API key: pass --api-key or set {ARGS.api_key_env}")
 
+    pod_key = ARGS.api_key is None and ARGS.api_key_env == "VLLM_API_KEY"
+    if pod_key and api_key == os.environ.get("RUNPOD_API_KEY"):
+        ap.error("use a separate Pod key for VLLM_API_KEY")
+    if not valid_destination(ARGS.base_url, pod_key=pod_key):
+        ap.error("use a Runpod endpoint gateway, or select VLLM_API_KEY for a Pod URL")
+
+    import httpx
     from openai import OpenAI  # imported here so the pure helpers can be tested without the SDK
 
-    client = OpenAI(base_url=ARGS.base_url, api_key=api_key, timeout=ARGS.timeout)
+    client = OpenAI(base_url=ARGS.base_url, api_key=api_key, timeout=ARGS.timeout,
+                    http_client=httpx.Client(follow_redirects=False))
 
     # 0. Wait for the server: covers image pull, weight download, compile.
     t0 = time.monotonic()

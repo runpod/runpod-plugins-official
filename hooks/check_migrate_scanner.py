@@ -269,6 +269,13 @@ def main() -> int:
     )
 
     print()
+    for flags in ([], ["--json"]):
+        report = subprocess.check_output(
+            [sys.executable, str(SCANNER), str(CORPORA / "private-values"), *flags], text=True
+        )
+        check("report identifies the source file", "config.yaml" in report)
+        check("report omits source values", "fixture-private-value" not in report)
+
     if failures:
         print(f"scanner regression check FAILED ({len(failures)}):", file=sys.stderr)
         for f in failures:

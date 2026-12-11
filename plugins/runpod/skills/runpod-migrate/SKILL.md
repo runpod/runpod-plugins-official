@@ -70,7 +70,7 @@ Resolve the scanner from the installed copy of this skill. Replace the directory
 SCAN="<directory containing this SKILL.md>/scripts/rp_api_inventory.py"
 ```
 
-The scanner reads local files. Its report can include up to 200 characters from a matching line, including a secret in a configuration file. Keep raw reports local. Share counts, categories and file locations. Remove secret values before quoting an excerpt.
+The scanner reads local files. Its reports contain locations and classifications. Open a reported location locally if you need the source. Check file paths before sharing a report.
 
 Then, from the root of the user's repo:
 

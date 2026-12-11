@@ -1161,7 +1161,6 @@ class Hit(NamedTuple):
     path: str
     line: int
     meaning: str
-    text: str
 
 
 def matches_glob(name: str, globs: Sequence[str]) -> bool:
@@ -1207,7 +1206,7 @@ def scan_file(path: Path, rel: str, platforms: Iterable[Platform]) -> list[Hit]:
     lines = [line[:MAX_LINE] for line in text.splitlines()] or [""]
     for platform, signal in wanted:
         if signal.pattern.pattern == FILENAME_ONLY:
-            hits.append(Hit(platform.slug, signal.kind, rel, 1, signal.meaning, name))
+            hits.append(Hit(platform.slug, signal.kind, rel, 1, signal.meaning))
             continue
         for number, line in enumerate(lines, start=1):
             if not signal.pattern.search(line):
@@ -1216,9 +1215,7 @@ def scan_file(path: Path, rel: str, platforms: Iterable[Platform]) -> list[Hit]:
             if key in seen:
                 continue
             seen.add(key)
-            hits.append(
-                Hit(platform.slug, signal.kind, rel, number, signal.meaning, line.strip()[:200])
-            )
+            hits.append(Hit(platform.slug, signal.kind, rel, number, signal.meaning))
     return hits
 
 
@@ -1282,9 +1279,7 @@ def render_markdown(hits: Sequence[Hit], root: str, max_examples: int) -> str:
                 if shown == max_examples:
                     lines.append(f"- ... {info['hits'] - shown} more (use `--json` for all)")
                     break
-                lines.append(
-                    f"- `{hit.path}:{hit.line}` {hit.meaning}: `{hit.text.replace('`', chr(39))}`"
-                )
+                lines.append(f"- `{hit.path}:{hit.line}` {hit.meaning}")
                 shown += 1
             lines.append("")
     return "\n".join(lines).rstrip() + "\n"

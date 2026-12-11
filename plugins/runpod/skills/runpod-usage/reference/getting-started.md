@@ -8,15 +8,9 @@ Before any lane can act, its credential has to resolve. Everything Runpod-side
 uses **one key**, `RUNPOD_API_KEY`; the companion CLIs use their own. Do the setup
 for the lane you're about to use, then follow the development loop.
 
-## Update before the first command
+## Check the CLI version
 
-Old builds keep flags that later releases fixed or removed, so update each tool you
-are about to use, then use the same build for the rest of the task:
-
-```bash
-runpodctl update && runpodctl version   # runpodctl
-rp update                               # Runpod SDK + rp CLI (flash lane)
-```
+Check the installed CLI and the project’s version pin. Use a compatible install for the whole task. If a required feature is missing, select a reviewed release before loading credentials. Use `runpodctl version` to verify the infra CLI and `pip show runpod` for the SDK.
 
 The MCP needs no step: the hosted server is always current.
 

@@ -236,14 +236,16 @@ rules:
 
   - id: flash.worker-api-key-every-endpoint
     statement: >
-      `rp flash deploy` and `rp flash dev` add the account API key
-      (`RUNPOD_API_KEY`) to every endpoint's template env, including endpoints
-      whose code never calls another resource. Anyone who can read the
-      endpoint's template can read the key.
+      In SDK v2.5.0, Flash dev adds the client API key to the dev endpoint
+      template when available. A template reader or dev worker can access it.
+      Use a scoped key and reviewed code. The v2.5.0 deploy path reserves
+      RUNPOD_API_KEY and builds the endpoint template without copying the client
+      key. Earlier deploy code copied the key into endpoint templates.
     status: verified
     evidence:
-      - { source: other, url: "https://github.com/runpod/runpod-python/blob/fc4a6c73c3915625d65df63416db835d0b927b8f/runpod/apps/deploy.py#L315", seen: "2026-10-22", note: "Deploy sets RUNPOD_API_KEY in every template env unless the resource's env already sets it." }
-      - { source: other, url: "https://github.com/runpod/runpod-python/blob/fc4a6c73c3915625d65df63416db835d0b927b8f/runpod/apps/dev.py#L146", seen: "2026-10-22", note: "Dev sessions add the client's key to every dev endpoint." }
+      - { source: other, url: "https://github.com/runpod/runpod-python/blob/v2.5.0/runpod/apps/dev.py#L145-L156", seen: "2026-12-11", note: Dev passes the client key when available. }
+      - { source: other, url: "https://github.com/runpod/runpod-python/blob/v2.5.0/runpod/apps/deploy.py#L359-L402", seen: "2026-12-11", note: Deploy validates reserved names and builds the template environment. }
+      - { source: other, url: "https://github.com/runpod/runpod-python/blob/fc4a6c73c3915625d65df63416db835d0b927b8f/runpod/apps/deploy.py#L315", seen: "2026-10-22", note: Earlier deploy code added the client key to templates. }
 
   - id: flash.dev-session-stop-signals
     statement: >

@@ -73,12 +73,11 @@ rather than saying "cannot".
 
 ## Before the first command
 
-- **Update the CLI you are about to use** (`runpodctl update`, `rp update`; the MCP needs
-  no step). Old builds keep flags that later releases fixed or removed.
+- **Check the CLI version** against the project pin and required features. Use the same compatible release throughout the task.
 - **Check the control plane before infra work**: `runpodctl user` succeeds, or `/mcp` shows
   `runpod` **Connected**. If neither works, help the user set up rather than limping on.
 - **MCP OAuth first, a key only when a task needs one**: get `RUNPOD_API_KEY` (`rp login`
-  with a human at an interactive terminal, else `export`) at the first CLI-only step; with no user in
+  with a human at an interactive terminal, otherwise use a secret injected by the runtime) at the first CLI-only step; with no user in
   the loop, use the key from the start. Companion CLIs use their **own** credentials, never
   `RUNPOD_API_KEY`.
 

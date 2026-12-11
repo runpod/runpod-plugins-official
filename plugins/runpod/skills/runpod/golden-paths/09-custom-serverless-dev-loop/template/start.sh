@@ -24,7 +24,7 @@ start_jupyter() {
     install -m 600 /dev/null /jupyter.log
     mkdir -p "$WORKSPACE_DIR"
     nohup jupyter lab --allow-root --no-browser --port=8888 --ip=127.0.0.1 \
-        --ServerApp.preferred_dir="$WORKSPACE_DIR" \
+        --ServerApp.root_dir="$WORKSPACE_DIR" \
         &> /jupyter.log &
 }
 

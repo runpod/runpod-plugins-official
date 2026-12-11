@@ -86,7 +86,7 @@ The flags and what each one costs are in [reference/serving-flags.md](reference/
 - `--tensor-parallel-size N` = GPU count.
 - Tool calls: `--enable-auto-tool-choice --tool-call-parser <parser>`. Reasoning models: `--reasoning-parser <parser>`. Take the parser names from the model card or the vLLM recipe.
 - A quantized checkpoint (FP8, AWQ, GPTQ) needs no flag: vLLM reads the method from the checkpoint config.
-- Gated weights: `HF_TOKEN` in the env. Never print it.
+- For gated weights, supply the stored secret name for `HF_TOKEN`. Keep the value outside chat and tool arguments.
 
 ## Step 6: deploy and watch the boot
 
@@ -98,7 +98,7 @@ The first log lines prove which settings took effect: vLLM prints `non-default a
 
 ## Step 7: verify with a real client
 
-Get the HTTPS URL from the deployed resource. Check the host and resource ID before sending a key. Use the Runpod account key only for the Runpod endpoint gateway. For a Pod proxy, select the Pod’s `VLLM_API_KEY`.
+Get the HTTPS URL from the deployed resource. Check the host and resource ID before sending a key. Use the Runpod account key only for the Runpod endpoint gateway. For a Pod proxy or local Pod connection, select the Pod’s `VLLM_API_KEY`. The client checks the URL and refuses redirects.
 
 ```bash
 pip install openai
