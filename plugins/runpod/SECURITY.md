@@ -52,9 +52,11 @@ Cisco AI Skill Scanner 2.3.3 scanned all 18 skill directories from clean Git exp
 | Revision | Critical | High | Medium | Low |
 | --- | ---: | ---: | ---: | ---: |
 | Base `3cbda6b` | 4 | 8 | 23 | 14 |
-| Reviewed changes | 0 | 3 | 25 | 12 |
+| Reviewed changes | 0 | 3 | 26 | 12 |
 
 All three high findings are `MDBLOCK_PYTHON_EVAL_EXEC`. Two point to the Azure model migration example. One points to the fine-tuned adapter example. Each calls the model’s `.eval()` method to select inference mode. None calls Python’s built-in `eval()` or `exec()`. Loading a model still requires a trusted artifact. The totals include every medium and low finding.
+
+One medium finding in path 07 reports that `$KEY` flows to `sh`. The example passes the quoted local identity file path to `ssh -i`. SSH uses the file locally to authenticate to the selected Pod.
 
 To repeat the comparison, export each revision into an empty directory. Run this command inside each export:
 
