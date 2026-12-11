@@ -8,15 +8,9 @@ Before any lane can act, its credential has to resolve. Everything Runpod-side
 uses **one key**, `RUNPOD_API_KEY`; the companion CLIs use their own. Do the setup
 for the lane you're about to use, then follow the development loop.
 
-## Update before the first command
+## Check the CLI version
 
-Old builds keep flags that later releases fixed or removed, so update each tool you
-are about to use, then use the same build for the rest of the task:
-
-```bash
-runpodctl update && runpodctl version   # runpodctl
-rp update                               # Runpod SDK + rp CLI (flash lane)
-```
+Check the installed CLI and the project’s version pin. Use a compatible install for the whole task. If a required feature is missing, select a reviewed release before loading credentials. Use `runpodctl version` to verify the infra CLI and `pip show runpod` for the SDK.
 
 The MCP needs no step: the hosted server is always current.
 
@@ -116,8 +110,8 @@ keys at boot, so one added after the pod is running won't work until a restart.
     `runpodctl ssh add-key --key-file ~/.ssh/id_ed25519.pub` (or `--key "ssh-ed25519 …"`).
 - Get connection details for a specific pod: `runpodctl ssh info <pod-id>` (prints
   the ssh command + key path; does not connect).
-- Agents connect non-interactively:
-  `ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p <port> root@<host> 'cmd'`.
+- For unattended SSH, use the host and port from the current Pod. The first connection records the host key. Later connections reject a changed key. Verify a change before updating the saved key.
+  `ssh -o StrictHostKeyChecking=accept-new -p <port> root@<host> 'cmd'`.
 
 Serverless endpoints need no SSH.
 

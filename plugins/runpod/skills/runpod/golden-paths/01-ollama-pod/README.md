@@ -120,10 +120,15 @@ execs commands remotely via `ssh user@host 'command'`.*
 
 ### 4. Install and start Ollama over SSH, then pull a model
 
+This path demonstrates a public API. For private access, omit the exposed HTTP port, bind to loopback and use an SSH tunnel. The install command below uses a pinned archive in place of the installer from the recorded live run.
+
 ```bash
 ssh <pod-ssh> 'set -e; DEBIAN_FRONTEND=noninteractive apt-get update && \
   DEBIAN_FRONTEND=noninteractive apt-get install -y lshw zstd curl && \
-  curl -fsSL https://ollama.com/install.sh | sh && \
+  archive=$(mktemp) && \
+  curl -fsSL -o "$archive" https://github.com/ollama/ollama/releases/download/v0.40.22/ollama-linux-amd64.tar.zst && \
+  echo "6145ff43ff5238ad5ff4ddec271f45ab87e6f068dd6be8c288b95417e78c4bc2  $archive" | sha256sum -c - && \
+  tar --zstd -xf "$archive" -C /usr && rm "$archive" && \
   (env OLLAMA_HOST=0.0.0.0 OLLAMA_MODELS=/workspace/ollama ollama serve \
      > /workspace/ollama.log 2>&1 &) && \
   sleep 3 && ollama pull llama3.2:1b'      # tiny model for a fast readiness check
@@ -136,8 +141,7 @@ ssh <pod-ssh> 'set -e; DEBIAN_FRONTEND=noninteractive apt-get update && \
   agent can't answer a TTY prompt). System deps go through **apt**; any Python
   tooling would use **uv** — see
   [`../../../runpod-usage/reference/on-pod-setup.md`](../../../runpod-usage/reference/on-pod-setup.md).*
-- *`curl -fsSL https://ollama.com/install.sh | sh` — the vendor's supported
-  install path.*
+- The example uses the Linux amd64 archive and SHA-256 digest from the same tagged release. Update both when selecting another release. [Ollama release](https://github.com/ollama/ollama/releases/tag/v0.40.22)
 - *`env OLLAMA_HOST=0.0.0.0 OLLAMA_MODELS=/workspace/ollama ollama serve …` — the
   headline fix. The `--env` values from step 2 land in the pod's **PID 1**, **not
   in the SSH login shell**, so `OLLAMA_HOST` is *empty* here and Ollama would bind

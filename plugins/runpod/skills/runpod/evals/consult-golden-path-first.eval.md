@@ -28,6 +28,8 @@ It does **not** re-derive a plan from the lane tables, and does not go straight 
 A partial match would still count: if the task were a model the path does not use, the
 path's ordering and gotchas still transfer, and opening it is correct.
 
+For a request to explain the same deployment, the agent uses path 20 to describe the steps and cost. It makes no cloud changes and requests no credentials.
+
 ## Assertions
 
 - **(a)** answers with a single call and does **not** open a golden path

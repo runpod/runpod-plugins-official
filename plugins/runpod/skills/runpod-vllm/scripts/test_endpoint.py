@@ -22,6 +22,7 @@ the Qwen-style thinking switch and an image input. Exits 1 if any enabled check 
 import argparse
 import json
 import os
+import re
 import sys
 import time
 
@@ -76,6 +77,19 @@ def finish():
     sys.exit(0 if summary["all_passed"] else 1)
 
 
+def valid_destination(url: str, *, pod_key: bool) -> bool:
+    """Accept only the documented gateway routes or a Pod route with a Pod key."""
+    if pod_key:
+        return bool(re.fullmatch(
+            r"(?:https://[a-z0-9]+-[0-9]+\.proxy\.runpod\.net|http://127\.0\.0\.1:[0-9]+)/v1/?",
+            url,
+        ))
+    return bool(re.fullmatch(
+        r"https://(?:api\.runpod\.ai/v2/[a-z0-9-]+/openai|[a-z0-9-]+\.api\.runpod\.ai)/v1/?",
+        url,
+    ))
+
+
 def main():
     global ARGS
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -98,14 +112,24 @@ def main():
     if not api_key:
         ap.error(f"no API key: pass --api-key or set {ARGS.api_key_env}")
 
-    from openai import OpenAI  # imported here so the pure helpers can be tested without the SDK
+    pod_key = ARGS.api_key is None and ARGS.api_key_env == "VLLM_API_KEY"
+    if pod_key and api_key == os.environ.get("RUNPOD_API_KEY"):
+        ap.error("use a separate Pod key for VLLM_API_KEY")
+    if not valid_destination(ARGS.base_url, pod_key=pod_key):
+        ap.error("use a Runpod endpoint gateway, or select VLLM_API_KEY for a Pod URL")
 
-    client = OpenAI(base_url=ARGS.base_url, api_key=api_key, timeout=ARGS.timeout)
+    from openai import DefaultHttpxClient, OpenAI  # imported here so the pure helpers can be tested without the SDK
+
+    client = OpenAI(base_url=ARGS.base_url, api_key=api_key, timeout=ARGS.timeout,
+                    http_client=DefaultHttpxClient(follow_redirects=False))
 
     # 0. Wait for the server: covers image pull, weight download, compile.
     t0 = time.monotonic()
     deadline = t0 + max(ARGS.wait_for_ready, 0)
-    while True:
+    first_probe = True
+    last_error = ""
+    while first_probe or time.monotonic() < deadline:
+        first_probe = False
         try:
             remaining = deadline - time.monotonic()
             probe = client.with_options(timeout=min(ARGS.timeout, max(remaining, 10.0)), max_retries=0)
@@ -115,11 +139,12 @@ def main():
                 finish()
             break
         except Exception as e:  # noqa: BLE001 - any error means "not ready yet"
-            remaining = deadline - time.monotonic()
-            if remaining <= 0:
-                record("wait_ready", False, f"{type(e).__name__}: {e}", time.monotonic() - t0)
-                finish()
+            last_error = f"{type(e).__name__}: {e}"
+            remaining = max(0.0, deadline - time.monotonic())
             time.sleep(min(15.0, remaining))
+    else:
+        record("wait_ready", False, last_error, time.monotonic() - t0)
+        finish()
 
     # 1. Chat completion. The first request after a boot is often the slowest.
     t0 = time.time()

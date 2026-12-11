@@ -16,6 +16,8 @@ license: Apache-2.0
 
 # Runpod SDK apps (Flash)
 
+Review the project code and dependencies before a dev run or deployment. In SDK v2.5.0, dev workers can read the client key. Use a scoped key. See [credentials on workers](reference/api.md#credentials-on-workers) for deployment behavior.
+
 For an explicit Dockerfile/template project request, use
 [runpod-build-template](../runpod-build-template/SKILL.md). Do not replace that
 deliverable with Flash unless the user chooses its code-first workflow.

@@ -64,10 +64,13 @@ venv/bin/python -c 'import torch, vllm; assert vllm.__version__ == "<version>"; 
 
 ## 4. Serve on loopback with a key
 
-Generate a random key on the Pod (`python3 -c 'import secrets; print(secrets.token_hex(24))'`) and pass it as the `VLLM_API_KEY` environment variable, never as `--api-key` on the command line, where the process list shows it. Never print it.
+Generate a random key inside the Pod shell. Keep the variable in that shell for the local client checks. Disable shell tracing before generating the key.
 
 ```bash
-env VLLM_API_KEY=<generated> VLLM_NO_USAGE_STATS=1 HF_HUB_OFFLINE=1 \
+set +x
+VLLM_API_KEY=$(python3 -c 'import secrets; print(secrets.token_hex(24))')
+export VLLM_API_KEY
+VLLM_NO_USAGE_STATS=1 HF_HUB_OFFLINE=1 \
   venv/bin/vllm serve models/<name> --served-model-name <served-id> \
   --host 127.0.0.1 --port <port> --max-model-len <len> --gpu-memory-utilization <fraction>
 ```

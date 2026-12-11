@@ -1,8 +1,6 @@
 # Golden paths
 
-End-to-end tasks an agent should be able to complete **start to finish** using
-the Runpod skills — the yardstick for "can it actually do everything agentically",
-and a worked reference to copy from.
+Each golden path shows how to complete one task with Runpod. Use its sequence, prerequisites and checks as a reference. Select the commands that fit the user’s request. Check the target account, resource IDs, exposed ports and credential destination before execution.
 
 These are agent-facing scenarios, not marketing demos. An agent — not a human
 clicking the Console — must be able to complete them. Most paths were run live on a real
@@ -15,7 +13,7 @@ load-balanced image contract is covered by [path 14](14-load-balancing-endpoint/
 
 ## Before you run any path (shared prerequisites)
 
-Every path assumes this baseline — set it up once, then follow the path:
+Apply the prerequisites that the selected steps need. A request to explain a path needs no credentials or resources.
 
 - **Auth + SSH keys** — resolve `RUNPOD_API_KEY` (or `runpodctl doctor` / MCP OAuth) and,
   for any pod path, **register an SSH key before creating the pod**. Full setup:

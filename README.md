@@ -18,6 +18,8 @@ Copilot, Windsurf, Cline, and 17+ other agents — all from the same manifest.
 **For AI agents:** setup instructions for the Runpod skills and MCP server are at https://agents.runpod.io/
 <!-- runpod-agent-setup:end -->
 
+See the [security review and test evidence](plugins/runpod/SECURITY.md) for credential handling, public services, cloud permissions and install audit findings.
+
 ## Quick start
 
 **Install** — works with every agent (Claude Code, Codex, Cursor, Copilot, Windsurf, Cline,
@@ -25,7 +27,7 @@ Gemini, opencode, +more). The first line is all you need; drop any others you wo
 
 ```bash
 npx skills add runpod/runpod-plugins-official # the skills — any agent (essential)
-curl -fsSL https://cli.runpod.net | sudo bash       # runpodctl — infra CLI (or: brew install runpod/runpodctl/runpodctl)
+brew install runpod/runpodctl/runpodctl       # optional infra CLI on systems with Homebrew
 pip install "runpod>=2.0.0"                   # Runpod SDK + rp CLI — deploy your own code (optional; flash lane)
 npx @runpod/mcp-server@5.1.0 add             # hosted MCP server — guided setup, OAuth (optional)
 ```

@@ -24,10 +24,10 @@ WORKDIR $WORKSPACE_DIR
 # install) — we deliberately do NOT `pip install -r` it, because each package needs
 # different flags (see the two RUN lines below). The COPY keeps the manifest in the image.
 COPY requirements.txt ./
-RUN pip install --no-cache-dir --break-system-packages faster-whisper \
+RUN pip install --no-cache-dir --break-system-packages faster-whisper==1.2.1 av==16.1.0 \
  && pip install --no-cache-dir --break-system-packages --ignore-installed cryptography runpod
 
 COPY handler.py start.sh ./
-RUN chmod +x start.sh
+RUN chmod +x start.sh && rm -f /etc/ssh/ssh_host_*_key /etc/ssh/ssh_host_*_key.pub
 
 CMD ["./start.sh"]

@@ -31,7 +31,7 @@ download, cache, or bake that artifact.
 | `docker` | Build/validate/push images to Docker Hub for Runpod to pull | [reference/docker.md](reference/docker.md) |
 | `aws` (S3) | Read/write network-volume storage over Runpod's S3 API | [reference/aws.md](reference/aws.md) |
 
-Each requires credentials before use. Read the per-tool reference for auth steps and commands; install is a separate one-time `<cli>-setup.md`.
+Check the installed CLI first. If installation is necessary, verify the publisher and run the installer before loading cloud credentials. For repeatable builds, pin dependencies and repositories to a reviewed release or commit. Supply credentials only to the command that needs them. Read the per-tool reference for auth steps and commands; install is a separate one-time `<cli>-setup.md`.
 
 These CLIs are usually one step inside a larger job. For the whole job the verified example is
 in [runpod/golden-paths/README.md](../runpod/golden-paths/README.md) — baking vs mounting a
@@ -47,7 +47,7 @@ something.
 ## Windows: choose the shell, then set up WSL2 if needed
 
 Check existing native, WSL2 or remote tools before installing another copy. The Windows
-`hf` and `gh` setup recipes in this skill use WSL2 and their Linux installers. If choosing
+`hf` and `gh` setup recipes in this skill use WSL2 and their Linux setup instructions. If choosing
 that route and WSL2 is missing, run this in PowerShell as Administrator, then restart if
 prompted:
 
@@ -63,7 +63,7 @@ authoring alone does not require installing these CLIs.
 
 Download models locally so they're cached for a Docker build/run. Auth and `hf download` recipes: **[reference/huggingface.md](reference/huggingface.md)** (install: [reference/huggingface-setup.md](reference/huggingface-setup.md)).
 
-- Use the standalone `hf` CLI, **not** `pip install huggingface_hub` (that's the older `huggingface-cli` with different syntax).
+- Use the `hf` entry point. Check the installed version with `hf version`.
 - Auth via `hf auth login`, or `export HF_TOKEN=hf_...` (env var wins over saved token).
 
 ## GitHub CLI
@@ -88,4 +88,4 @@ Access network-volume storage over Runpod's S3-compatible API (bucket name = net
 - Runpod's S3 API, **not AWS**: access key = Runpod **user id** (`user_...`), secret = S3 API key (`rps_...`).
 - **S3 API keys are Console-only.** No `runpodctl`/REST/GraphQL creates them — if they're not already in `~/.aws/credentials`/env and S3 access is needed, **stop and ask the user** to generate them (Settings > S3 API Keys).
 - Every command needs `--region DATACENTER --endpoint-url https://s3api-DATACENTER.runpod.io/` (datacenter = the volume's DC, not an AWS region).
-- For large/many-file transfers with resume, prefer `runpodctl network-volume upload`/`download` (v3.1.0+, same S3 API keys; see the `runpodctl` skill). On an older runpodctl, see [reference/aws.md → optional resumable volume transfers](reference/aws.md#optional-resumable-volume-transfers-community-tool).
+- For large/many-file transfers with resume, prefer `runpodctl network-volume upload`/`download` (v3.1.0+, same S3 API keys; see the `runpodctl` skill). On an older runpodctl, see [reference/aws.md → optional resumable volume transfers](reference/aws.md#resumable-volume-transfers).

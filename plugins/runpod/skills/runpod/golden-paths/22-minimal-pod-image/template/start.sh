@@ -15,5 +15,7 @@ ssh-keygen -A
 service ssh start
 
 # 2. Workload: a tiny HTTP server so the pod stays up and the proxy URL is testable.
+public_dir=$(mktemp -d)
+printf '%s\n' 'Pod ready' > "$public_dir/index.html"
 echo "pod up: sshd started, serving http on :${PORT:-8000}"
-exec python3 -u -m http.server "${PORT:-8000}"
+exec python3 -u -m http.server "${PORT:-8000}" --directory "$public_dir"

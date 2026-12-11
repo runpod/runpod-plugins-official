@@ -89,8 +89,11 @@ SSH-over-TCP form from golden path [07](../07-network-volume-handoff/README.md)/
 Every `ssh` below uses `"$IP"`/`"$PORT"`/`"$KEY"`:
 ```bash
 runpodctl pod get <pod-id>                             # poll until it has a runtime
-eval "$(runpodctl ssh info <pod-id> | python3 -c \
-  'import sys,json; d=json.load(sys.stdin); print(f"IP={d[\"ip\"]} PORT={d[\"port\"]} KEY={d[\"ssh_key\"][\"path\"]}")')"
+# Set POD_ID to the test Pod ID. Continue only after all four assignments succeed.
+SSH_INFO=$(runpodctl ssh info "$POD_ID") &&
+IP=$(jq -er '.ip | strings | select(length > 0)' <<< "$SSH_INFO") &&
+PORT=$(jq -er '.port | tonumber | select(. > 0 and . <= 65535)' <<< "$SSH_INFO") &&
+KEY=$(jq -er '.ssh_key.path | strings | select(length > 0)' <<< "$SSH_INFO")
 ```
 Two options for the training run itself:
 
@@ -125,9 +128,9 @@ For a real (longer) run, don't paste it interactively — **write it to `/worksp
 launch it **detached** so it survives SSH disconnect, and poll the log (same pattern as golden
 path [04](../04-finetune-pod/README.md)):
 ```bash
-ssh -i "$KEY" -o StrictHostKeyChecking=no -p "$PORT" root@"$IP" \
+ssh -i "$KEY" -o StrictHostKeyChecking=accept-new -p "$PORT" root@"$IP" \
   'export HF_HOME=/workspace/hf-cache; pip install --break-system-packages -q peft datasets'
-ssh -i "$KEY" -o StrictHostKeyChecking=no -p "$PORT" root@"$IP" 'cat > /workspace/train.py' <<'PY'
+ssh -i "$KEY" -o StrictHostKeyChecking=accept-new -p "$PORT" root@"$IP" 'cat > /workspace/train.py' <<'PY'
 import torch
 from datasets import load_dataset
 from transformers import (AutoModelForCausalLM, AutoTokenizer, TrainingArguments,
@@ -146,10 +149,10 @@ Trainer(model=m, args=TrainingArguments(output_dir=OUT, max_steps=20, per_device
     data_collator=DataCollatorForLanguageModeling(tok, mlm=False)).train()
 m.save_pretrained(OUT); tok.save_pretrained(OUT); print("TRAIN_DONE")
 PY
-ssh -i "$KEY" -o StrictHostKeyChecking=no -p "$PORT" root@"$IP" \
+ssh -i "$KEY" -o StrictHostKeyChecking=accept-new -p "$PORT" root@"$IP" \
   'export HF_HOME=/workspace/hf-cache; \
    setsid bash -c "python3 /workspace/train.py" > /workspace/train.log 2>&1 </dev/null & echo LAUNCHED'
-ssh -i "$KEY" -o StrictHostKeyChecking=no -p "$PORT" root@"$IP" 'tail -n 30 /workspace/train.log'
+ssh -i "$KEY" -o StrictHostKeyChecking=accept-new -p "$PORT" root@"$IP" 'tail -n 30 /workspace/train.log'
 ```
 
 **Option B — axolotl (richer config-driven flow, for scaling).** Heavier install; pin the

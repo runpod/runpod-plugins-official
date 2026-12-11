@@ -12,6 +12,8 @@ jobs:
     timeout-minutes: 5
     outputs:
       changed: ${{ steps.paths.outputs.changed }}
+      minimal_pod: ${{ steps.paths.outputs.minimal_pod }}
+      whisper: ${{ steps.paths.outputs.whisper }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -32,7 +34,68 @@ jobs:
               'plugins/runpod/skills/runpod/golden-paths/26-template-project/template/') for path in paths)
           with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
               output.write(f'changed={str(changed).lower()}\n')
+              minimal = any(path == '.github/workflows/validate.yml' or path.startswith(
+                  'plugins/runpod/skills/runpod/golden-paths/22-minimal-pod-image/template/') for path in paths)
+              output.write(f'minimal_pod={str(minimal).lower()}\n')
+              whisper = any(path == '.github/workflows/validate.yml' or path.startswith(
+                  'plugins/runpod/skills/runpod/golden-paths/09-custom-serverless-dev-loop/template/') for path in paths)
+              output.write(f'whisper={str(whisper).lower()}\n')
           PY
+
+  whisper-audio:
+    needs: example-changes
+    if: needs.example-changes.outputs.whisper == 'true'
+    runs-on: blacksmith-2vcpu-ubuntu-2404
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Decode audio with the example dependencies
+        working-directory: plugins/runpod/skills/runpod/golden-paths/09-custom-serverless-dev-loop/template
+        run: |
+          python -m pip install -r requirements.txt
+          python - <<'PYTEST'
+          from io import BytesIO
+          import wave
+
+          from faster_whisper.audio import decode_audio
+
+          audio = BytesIO()
+          with wave.open(audio, "wb") as wav:
+              wav.setparams((1, 2, 16000, 0, "NONE", ""))
+              wav.writeframes(bytes(32000))
+          audio.seek(0)
+          samples = decode_audio(audio, sampling_rate=16000)
+          assert len(samples) == 16000 and not samples.any()
+          PYTEST
+
+  minimal-pod-image:
+    needs: example-changes
+    if: needs.example-changes.outputs.minimal_pod == 'true'
+    runs-on: blacksmith-2vcpu-ubuntu-2404
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify host identity and the public readiness page
+        working-directory: plugins/runpod/skills/runpod/golden-paths/22-minimal-pod-image/template
+        run: |
+          docker build -t minimal-pod:test .
+          docker run --rm --entrypoint sh minimal-pod:test -c 'test -z "$(find /etc/ssh -name "ssh_host_*_key")"'
+          for name in pod-a pod-b; do
+            docker run -d --name "$name" -p 127.0.0.1::8000 minimal-pod:test
+            port=$(docker port "$name" 8000/tcp | cut -d: -f2)
+            url="http://127.0.0.1:$port"
+            page=$(curl --retry 20 --retry-all-errors --retry-delay 1 -fsS "$url/")
+            test "$page" = 'Pod ready'
+            test "$(curl -sS -o /dev/null -w '%{http_code}' "$url/start.sh")" = 404
+            docker exec "$name" ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub > "$RUNNER_TEMP/$name.fingerprint"
+          done
+          test "$(cut -d' ' -f2 "$RUNNER_TEMP/pod-a.fingerprint")" != "$(cut -d' ' -f2 "$RUNNER_TEMP/pod-b.fingerprint")"
+      - name: Remove test containers
+        if: always()
+        run: docker rm -f pod-a pod-b || true
 
   validate:
     runs-on: blacksmith-2vcpu-ubuntu-2404

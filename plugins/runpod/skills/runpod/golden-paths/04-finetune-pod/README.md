@@ -77,8 +77,11 @@ runpodctl pod create --name ft-train \
 runpodctl pod get <pod-id>                              # poll until it has a runtime
 # once the runtime is up, read ip / port / key from `ssh info` (JSON) into shell vars —
 # the SSH-over-TCP form golden paths 06/07 use. Every ssh/scp below uses "$IP"/"$PORT"/"$KEY":
-eval "$(runpodctl ssh info <pod-id> | python3 -c \
-  'import sys,json; d=json.load(sys.stdin); print(f"IP={d[\"ip\"]} PORT={d[\"port\"]} KEY={d[\"ssh_key\"][\"path\"]}")')"
+# Set POD_ID to the test Pod ID. Continue only after all four assignments succeed.
+SSH_INFO=$(runpodctl ssh info "$POD_ID") &&
+IP=$(jq -er '.ip | strings | select(length > 0)' <<< "$SSH_INFO") &&
+PORT=$(jq -er '.port | tonumber | select(. > 0 and . <= 65535)' <<< "$SSH_INFO") &&
+KEY=$(jq -er '.ssh_key.path | strings | select(length > 0)' <<< "$SSH_INFO")
 # → IP=213.173.108.151 PORT=17740 KEY=/Users/you/.runpod/ssh/RunPod-Key-Go
 ```
 > A brand-new pod can draw a bad machine where the runtime never becomes ready
@@ -119,9 +122,9 @@ For a **real** run (longer than a few minutes), don't paste the script interacti
 SSH disconnect, and monitor by tailing the log in separate calls:
 ```bash
 # 1. install deps, then write the SAME script (above) to a file on the volume
-ssh -i "$KEY" -o StrictHostKeyChecking=no -p "$PORT" root@"$IP" \
+ssh -i "$KEY" -o StrictHostKeyChecking=accept-new -p "$PORT" root@"$IP" \
   'export HF_HOME=/workspace/hf-cache; pip install --break-system-packages -q peft datasets'
-ssh -i "$KEY" -o StrictHostKeyChecking=no -p "$PORT" root@"$IP" 'cat > /workspace/train.py' <<'PY'
+ssh -i "$KEY" -o StrictHostKeyChecking=accept-new -p "$PORT" root@"$IP" 'cat > /workspace/train.py' <<'PY'
 import torch
 from datasets import load_dataset
 from transformers import (AutoModelForCausalLM, AutoTokenizer, TrainingArguments,
@@ -142,13 +145,13 @@ m.save_pretrained(OUT); tok.save_pretrained(OUT); print("TRAIN_DONE")
 PY
 
 # 2. launch detached, logging to the VOLUME (setsid + </dev/null survive SSH disconnect)
-ssh -i "$KEY" -o StrictHostKeyChecking=no -p "$PORT" root@"$IP" \
+ssh -i "$KEY" -o StrictHostKeyChecking=accept-new -p "$PORT" root@"$IP" \
   'export HF_HOME=/workspace/hf-cache; \
    setsid bash -c "python3 /workspace/train.py" > /workspace/train.log 2>&1 </dev/null & echo LAUNCHED'
 
 # 3. monitor in SEPARATE calls — loss trends down, final line is TRAIN_DONE
-ssh -i "$KEY" -o StrictHostKeyChecking=no -p "$PORT" root@"$IP" 'tail -n 30 /workspace/train.log'
-ssh -i "$KEY" -o StrictHostKeyChecking=no -p "$PORT" root@"$IP" \
+ssh -i "$KEY" -o StrictHostKeyChecking=accept-new -p "$PORT" root@"$IP" 'tail -n 30 /workspace/train.log'
+ssh -i "$KEY" -o StrictHostKeyChecking=accept-new -p "$PORT" root@"$IP" \
   'nvidia-smi --query-gpu=utilization.gpu,memory.used --format=csv'
 ```
 > Monitor by **tailing the log**, not by polling a URL — there is no URL. A run
@@ -169,7 +172,7 @@ volume.
 ## Verify it works (the actual test + observed output)
 Success = the adapter files exist on the volume:
 ```bash
-ssh -i "$KEY" -o StrictHostKeyChecking=no -p "$PORT" root@"$IP" 'ls -la /workspace/outputs/lora-out'
+ssh -i "$KEY" -o StrictHostKeyChecking=accept-new -p "$PORT" root@"$IP" 'ls -la /workspace/outputs/lora-out'
 ```
 **Verified (2026-07-10, as the train phase of golden path 08):** on one RTX 4090
 in EU-RO-1, the whole thing (install `peft`+`datasets` + download TinyLlama + train

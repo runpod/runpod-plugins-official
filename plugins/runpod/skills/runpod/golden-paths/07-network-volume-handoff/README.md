@@ -71,9 +71,12 @@ runpodctl pod create --name handoff-writer \
 runpodctl pod get <pod-id>                            # poll until it has a runtime
 # once the runtime is up, read ip / port / key from `ssh info` (JSON) into shell vars
 # (the SSH-over-TCP form from golden path 06):
-eval "$(runpodctl ssh info <pod-id> | python3 -c \
-  'import sys,json; d=json.load(sys.stdin); print(f"IP={d[\"ip\"]} PORT={d[\"port\"]} KEY={d[\"ssh_key\"][\"path\"]}")')"
-ssh -i "$KEY" -o StrictHostKeyChecking=no -p "$PORT" root@"$IP" \
+# Set POD_ID to the test Pod ID. Continue only after all four assignments succeed.
+SSH_INFO=$(runpodctl ssh info "$POD_ID") &&
+IP=$(jq -er '.ip | strings | select(length > 0)' <<< "$SSH_INFO") &&
+PORT=$(jq -er '.port | tonumber | select(. > 0 and . <= 65535)' <<< "$SSH_INFO") &&
+KEY=$(jq -er '.ssh_key.path | strings | select(length > 0)' <<< "$SSH_INFO")
+ssh -i "$KEY" -o StrictHostKeyChecking=accept-new -p "$PORT" root@"$IP" \
   'echo "handoff ok" > /workspace/hello.txt && cat /workspace/hello.txt'   # verify BEFORE removing
 
 runpodctl pod remove <pod-id>                         # volume (and the file) persist

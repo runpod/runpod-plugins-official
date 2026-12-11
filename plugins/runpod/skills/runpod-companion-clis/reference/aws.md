@@ -127,30 +127,6 @@ aws s3 cp large-file.zip \
   s3://NETWORK_VOLUME_ID/
 ```
 
-## Optional: resumable volume transfers (community tool)
+## Resumable volume transfers
 
-`aws s3 sync` is fine for modest trees but has weak resume and struggles past ~10,000
-files — painful for large model weights or when replicating the same data to several
-volumes (see golden path [10 — multi-region HA serverless](../../runpod/golden-paths/10-multi-region-ha-serverless/README.md)).
-runpodctl v3.1.0+ covers this first-party: `runpodctl network-volume upload`/`download`
-resume with the same S3 API keys (see the `runpodctl` skill). Without it, the community **Runpod Network Volume Storage Tool** wraps the same S3 API
-with **resumable multipart uploads** (auto chunk sizing, MD5-verified resume),
-directory sync with excludes, an interactive file browser, a Python SDK, and a REST
-server. It's referenced in the official docs under
-[community solutions](https://docs.runpod.io/community-solutions/runpod-network-volume-storage-tool).
-
-```bash
-git clone https://github.com/justinwlin/Runpod-Network-Volume-Storage-Tool.git
-cd Runpod-Network-Volume-Storage-Tool && uv sync
-
-# Same S3 credentials as the AWS CLI above (access key = user id, secret = rps_... key)
-export RUNPOD_API_KEY=...
-export RUNPOD_S3_ACCESS_KEY=user_...
-export RUNPOD_S3_SECRET_KEY=rps_...
-
-uv run runpod-storage upload ./model-artifacts <volume-id>   # resumable — re-run to resume
-uv run runpod-storage list-volumes
-```
-
-Plain `aws s3` (above) stays the zero-dependency baseline; reach for this tool when
-resume/large-tree reliability matters.
+Use `runpodctl network-volume upload` or `download` with runpodctl v3.1.0 or later for resumable transfers. Use `aws s3` for the operations above. Neither route requires a community installer. The community storage tool is a separate option for users who select and review it. [Community tool reference](https://docs.runpod.io/community-solutions/runpod-network-volume-storage-tool)

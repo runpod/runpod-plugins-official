@@ -354,21 +354,11 @@ returns `/runpod-volume` contents plus `RUNPOD_DC_ID`/`RUNPOD_VOLUME_ID`) was **
 public** so this doc references a real, pullable tag; it costs nothing.
 
 ## Companion tool: resumable transfers
-For large weights across several volumes, `aws s3 sync` (weak resume, 10k-file wall) is
-the pain point. The **community / third-party [Runpod Network Volume Storage
-Tool](https://github.com/justinwlin/Runpod-Network-Volume-Storage-Tool)** (not
-maintained by Runpod) wraps the
-same S3 API with **resumable multipart uploads** (auto chunk sizing, MD5-verified
-resume), directory sync with excludes, an interactive browser, a Python SDK, and a
-REST server. It's already in the official docs
-([community solutions](https://docs.runpod.io/community-solutions/runpod-network-volume-storage-tool)).
+Use the first-party CLI for resumable uploads. Run the command once per target volume with the volume’s ID. [Resumable volume transfers](../../../runpod-companion-clis/reference/aws.md#resumable-volume-transfers)
+
 ```bash
-git clone https://github.com/justinwlin/Runpod-Network-Volume-Storage-Tool.git
-cd Runpod-Network-Volume-Storage-Tool && uv sync
-export RUNPOD_API_KEY=... RUNPOD_S3_ACCESS_KEY=user_... RUNPOD_S3_SECRET_KEY=rps_...
-uv run runpod-storage upload ./model-artifacts <vol-id>   # resumable; re-run to resume
+runpodctl network-volume upload <volume-id> ./model-artifacts
 ```
-> Registered in [runpod-companion-clis → optional: resumable volume transfers](../../../runpod-companion-clis/reference/aws.md#optional-resumable-volume-transfers-community-tool).
 
 ## Relation to other paths & skill gaps
 - **07 (network-volume handoff)** is the single-volume pod↔serverless case; **10 scales

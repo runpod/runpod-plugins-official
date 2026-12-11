@@ -7,6 +7,8 @@ and `flash`, with conceptual guidance and worked golden paths.
 This plugin bundles its skills (a router, the lanes it routes to, and the MCP journey skills), the hosted Runpod MCP server config
 ([`.mcp.json`](.mcp.json)), and reference material.
 
+See the [security review and test evidence](SECURITY.md) for credential handling, public services, cloud permissions and install audit findings.
+
 ## Which skill?
 
 Start with **`runpod`** — the router. It reads your task and points to the right
@@ -56,7 +58,7 @@ to prepare the files.
 
 ## Golden paths — check these first
 
-**Before improvising a deployment, look for a golden path that already covers it.**
+Use a golden path to plan the sequence and checks. Adapt its commands to the user’s account, workload and access requirements.
 [`skills/runpod/golden-paths/`](skills/runpod/golden-paths/README.md) holds worked,
 end-to-end reference tasks — Ollama and ComfyUI on pods, a Whisper endpoint,
 fine-tune → serve, network-volume handoffs, autoscaling, streaming, webhooks,

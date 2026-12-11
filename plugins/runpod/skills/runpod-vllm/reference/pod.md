@@ -1,5 +1,5 @@
 ---
-concepts: [pod, exposed-port, container-image, gpu-type, pod-volume-disk]
+concepts: [pod, exposed-port, container-image, gpu-type, pod-volume-disk, runpod-secret]
 ---
 
 # vLLM on a Pod
@@ -15,7 +15,7 @@ A Pod runs the stock `vllm/vllm-openai` image. The image's entrypoint is `vllm s
   "name": "vllm-qwen3-8b",
   "image": "vllm/vllm-openai:v0.32.0",
   "args": "Qwen/Qwen3-8B --max-model-len 8192 --gpu-memory-utilization 0.90 --enable-auto-tool-choice --tool-call-parser hermes --reasoning-parser qwen3 --enable-prefix-caching",
-  "env": { "VLLM_API_KEY": "<random 48-hex secret>", "HF_HOME": "/workspace/hf" },
+  "env": { "VLLM_API_KEY": "{{ RUNPOD_SECRET_vllmPodKey }}", "HF_HOME": "/workspace/hf" },
   "disk": 30,
   "mounts": { "persistent": { "size": 40, "path": "/workspace" } },
   "ports": ["8000/http"],
@@ -25,8 +25,8 @@ A Pod runs the stock `vllm/vllm-openai` image. The image's entrypoint is `vllm s
 ```
 
 - **Image tag.** Pin a version tag (`v0.32.0`), never `latest`. Pick the tag that the model needs, from the model card or the vLLM recipe.
-- **`VLLM_API_KEY`.** The proxy URL is public. vLLM reads the key from this env var, so it never appears in `args` or the process list. Generate it locally (`python3 -c 'import secrets; print(secrets.token_hex(24))'`) and never print it in the answer.
-- **`HF_HOME` on the volume disk.** Weights go to `/workspace/hf`, so a stop and start skips the download. Size the volume disk for the weights plus about 25 %. Gated weights need `HF_TOKEN` in `env`.
+- **`VLLM_API_KEY`.** The proxy URL is public. vLLM reads the key from this env var, so it never appears in `args` or the process list. Store a random Pod key in Runpod settings. Use the stored name in the create call and supply the same key privately to the client.
+- **`HF_HOME` on the volume disk.** Weights go to `/workspace/hf`, so a stop and start skips the download. Size the volume disk for the weights plus about 25 %. For gated weights, set `HF_TOKEN` to its own stored secret reference.
 - **Container disk.** 30 GB is enough when the weights live on the volume disk. Without a volume disk, size the container disk for the weights plus 20 GB.
 - **Ports.** `8000/http` only. The stock image runs only `vllm serve` and starts no SSH server, so `22/tcp` gives no shell; read the boot with `stream-pod-logs`. A user who needs a shell needs an image that also starts `sshd`.
 - **CUDA floor.** `vllm/vllm-openai:v0.32.0` needs `cuda>=13.0` (`NVIDIA_REQUIRE_CUDA` in the image config; read it for other tags). Read Pod stock at that floor with `get-capacity` (`cudaVersions`) before the create: stock without a CUDA filter can be on hosts the floor excludes.

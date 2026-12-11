@@ -82,7 +82,8 @@ rp flash undeploy --app my-app --env default --yes
 
 # platform helpers in the same CLI
 rp secret add hf-token --value "$HF_TOKEN"  # read in code with runpod.Secret("hf-token")
-rp registry add my-registry --username USER --password TOKEN   # private images (registry_auth="my-registry")
+# For private images, reference an existing credential with registry_auth="my-registry".
+# Enter a new credential through Runpod settings outside the agent session.
 rp logs POD_ID --follow                     # a Pod's container and system logs
 rp ssh POD_ID
 ```

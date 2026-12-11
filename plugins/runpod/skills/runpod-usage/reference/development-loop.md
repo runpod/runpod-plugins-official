@@ -62,7 +62,7 @@ runpod-mcp / runpodctl / flash).
   accepts that price. If the price moves before or during the work (a GPU type the plan did
   not price, a wider pool, a bigger class), quote the new figure and get a fresh go. When
   nobody can reply in this conversation (CI, a scheduled job, a headless SDK run): put the
-  plan and the price in the output and create only what the task asked for. A cluster, and
+  plan and price in the output. Create only resources explicitly authorized by the task. A request for a price or plan grants no authority to deploy. A cluster, and
   anything a migration creates (`runpod-migrate`, `runpod-cloud-migrate`), are the
   exceptions: they wait for a go even when nobody can reply, so the plan and price go in the
   output and nothing is created.

@@ -20,7 +20,7 @@
     {
       "id": "tool-updates",
       "home": "runpod-usage/reference/getting-started.md",
-      "heading": "## Update before the first command"
+      "heading": "## Check the CLI version"
     },
     {
       "id": "credentials",

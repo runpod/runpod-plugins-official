@@ -27,16 +27,14 @@ Manage GPU pods, serverless endpoints, templates, volumes, and models. For serve
 > **Minimum: runpodctl v3.1.1.** REST v1 is deprecated and its host no longer resolves; every
 > older build still calls it for some commands (v3.0.x–v3.1.0: `serverless update`, and
 > `serverless get`/`list` on request-count endpoints; v2.x: most REST commands), which fail
-> with `network_error`. Old builds also lack newer flags. With Homebrew, run `brew update`
-> first so the local tap sees the latest release. Before any work: **update to the latest build** (`runpodctl version`, then `runpodctl update`,
-> or reinstall from the [latest release](https://github.com/runpod/runpodctl/releases)); **pin one
-> recent version for the whole task**; **never switch between an old and a new binary mid-task**
-> (a known failure); **verify once** with `runpodctl version` before you continue.
+> with `network_error`. Old builds also lack newer flags. Check the installed version before use. Keep a compatible project pin.
+> When an update is needed, select a reviewed release and verify the installed version.
+> Use the same binary throughout the task.
 
 ## Quick start
 
 ```bash
-runpodctl update && runpodctl version   # FIRST: latest build, confirmed, before any work
+runpodctl version                   # check compatibility before use
 export RUNPOD_API_KEY=your_key      # agents: non-interactive auth, read by runpodctl
 runpodctl doctor                    # humans: interactive first-time setup (prompts for API key + SSH keys); not for scripted use
 runpodctl pod create --help         # inspect exact current flags before creating
@@ -223,6 +221,8 @@ runpodctl model add --name "my-model" --model-path ./model   # upload a local mo
 runpodctl model remove --name "my-model" --owner <owner>
 ```
 
+Stage only the intended model files in a dedicated directory. In v3.2.0, the uploader includes hidden files and follows links to regular files. Inspect the directory, including hidden entries, and copy only reviewed regular files into it. [v3.2.0 upload source](https://github.com/runpod/runpodctl/blob/v3.2.0/cmd/model/add_model_to_repo.go#L504-L548)
+
 `model add` also supports upload sessions, versioning, metadata, and private-source credentials: see live `runpodctl model add --help`.
 
 **Upload hardening** (builds with [runpod/runpodctl#405](https://github.com/runpod/runpodctl/pull/405) and [#406](https://github.com/runpod/runpodctl/pull/406), unreleased on top of v3.1.1): `.git`, `.env`, `.env.*`, `.envrc`, `.git-credentials` and `.netrc` under `--model-path` are skipped by default (stderr notice `skipped N sensitive entries … pass --include-hidden` — **not** a failure; `--include-hidden` re-includes them), a symlink resolving outside `--model-path` is refused before anything is created or uploaded (`model-path contains a symlink that points outside it`), and presigned URLs / signing elements are scrubbed from error text. Detail and fixes: [reference/command-reference.md](reference/command-reference.md#upload-hardening-405-406).
@@ -242,12 +242,8 @@ Registry auth, `billing` and SSH key management: [reference/command-reference.md
 
 ### File Transfer
 
-```bash
-runpodctl send <path>                                # prints a one-time code, then blocks until the receiver connects
-runpodctl receive <code>                             # positional code (no --code flag)
-```
+Use `runpodctl send` and `runpodctl receive` for an encrypted transfer. Treat the one-time transfer code as a credential. Keep the code inside the transfer processes or have the user enter it at the receiving terminal. [Transfer procedure](reference/command-reference.md#file-transfer)
 
-Encrypted/incremental/compressed: don't pre-tar. **Key gotchas:** capture the **first line of `send` stdout** (the code) as it streams (background + tee); each `send` mints a **fresh** code; both sides must exit `0`. Full agent flow (pod push via `ssh` + `receive`): [reference/command-reference.md](reference/command-reference.md#file-transfer).
 
 ### Utilities
 

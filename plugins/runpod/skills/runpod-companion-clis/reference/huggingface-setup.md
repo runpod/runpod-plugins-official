@@ -7,15 +7,11 @@ concepts: [container-image]
 Install the `hf` CLI (only needed once, if `hf version` fails). Auth and `hf download`
 recipes are in [`huggingface.md`](huggingface.md).
 
+Choose the project’s reviewed `huggingface_hub` version with the `hf` entry point. Install it in an isolated tool environment before authentication. For Linux or WSL with `uv` installed:
+
 ```bash
-# macOS / Linux (standalone installer — recommended)
-curl -LsSf https://hf.co/cli/install.sh | bash
-
-# macOS (Homebrew)
-brew install hf
-
-# Windows (WSL2): use the Linux standalone installer above
+uv tool install "huggingface_hub==${HF_CLI_VERSION:?Set the reviewed CLI package version}"
+hf version
 ```
 
-> **Note:** `pip install huggingface_hub` installs the older Python CLI (`huggingface-cli`),
-> which uses different command syntax. Use the standalone `hf` CLI installed above.
+On macOS, the Homebrew alternative is `brew install hf`. Verify the installed version before use. [Hugging Face CLI guide](https://huggingface.co/docs/huggingface_hub/guides/cli)

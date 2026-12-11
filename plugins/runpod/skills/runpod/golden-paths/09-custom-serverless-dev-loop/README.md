@@ -77,6 +77,8 @@ A trimmed, whisper-flavored version of the base repo. Four files:
 | [`Dockerfile`](template/Dockerfile) | `ARG BASE_IMAGE` defaulting to the exact image behind `runpod-torch-v280` (`runpod/pytorch:1.0.2-cu1281-torch280-ubuntu2404`) so torch/CUDA already match hosts; installs the deps, copies the two scripts. |
 | [`requirements.txt`](template/requirements.txt) | `runpod` + `faster-whisper` (torch comes from the base image — don't reinstall it). The Dockerfile installs them in **two steps** — see the cryptography gotcha below. |
 
+The example runs Jupyter as root inside the Pod. It binds to loopback and keeps Jupyter authentication enabled. For notebook access, forward local port 8888 through the Pod’s SSH connection. Retrieve the login token inside that session with `jupyter server list`. Keep the token out of shared output.
+
 ## Walkthrough — the repeatable loop
 
 ### 1. Provision a dev pod (interactive, from an official base)
@@ -92,8 +94,11 @@ runpodctl pod create --name whisper-dev-09 \
 runpodctl pod get <pod-id>        # poll until "ssh" block has an ip/port (see 06 bad-draw gotcha)
 # once ready, read ip / port / key from `ssh info` into shell vars (SSH-over-TCP form, golden path 06);
 # every ssh/scp below uses "$IP"/"$PORT"/"$KEY":
-eval "$(runpodctl ssh info <pod-id> | python3 -c \
-  'import sys,json; d=json.load(sys.stdin); print(f"IP={d[\"ip\"]} PORT={d[\"port\"]} KEY={d[\"ssh_key\"][\"path\"]}")')"
+# Set POD_ID to the test Pod ID. Continue only after all four assignments succeed.
+SSH_INFO=$(runpodctl ssh info "$POD_ID") &&
+IP=$(jq -er '.ip | strings | select(length > 0)' <<< "$SSH_INFO") &&
+PORT=$(jq -er '.port | tonumber | select(. > 0 and . <= 65535)' <<< "$SSH_INFO") &&
+KEY=$(jq -er '.ssh_key.path | strings | select(length > 0)' <<< "$SSH_INFO")
 ```
 Verified (2026-07-10): pod `5dsx6eoxk02fod` (RTX 4090, EU-RO-1, $0.69/hr) came up with an
 SSH endpoint within ~2 min. `runpod-torch-v280` resolves to the image
@@ -105,15 +110,15 @@ SSH in, drop the template into `/app`, and run the pod-mode self-test until it
 transcribes. This is the fast inner loop — **no image rebuild per change**:
 ```bash
 # copy the four template files up to /app on the pod (scp uses -P for the port, ssh uses -p):
-ssh -i "$KEY" -o StrictHostKeyChecking=no -p "$PORT" root@"$IP" 'mkdir -p /app'
-scp -i "$KEY" -o StrictHostKeyChecking=no -P "$PORT" \
+ssh -i "$KEY" -o StrictHostKeyChecking=accept-new -p "$PORT" root@"$IP" 'mkdir -p /app'
+scp -i "$KEY" -o StrictHostKeyChecking=accept-new -P "$PORT" \
   template/handler.py template/start.sh template/Dockerfile template/requirements.txt \
   root@"$IP":/app/
 
 # then install deps + run the pod-mode self-test over SSH (no image rebuild per change):
 # faster-whisper installs clean; runpod needs two extra pip flags on this base (see below)
-ssh -i "$KEY" -o StrictHostKeyChecking=no -p "$PORT" root@"$IP" 'cd /app && \
-  pip install --break-system-packages faster-whisper && \
+ssh -i "$KEY" -o StrictHostKeyChecking=accept-new -p "$PORT" root@"$IP" 'cd /app && \
+  pip install --break-system-packages faster-whisper==1.2.1 av==16.1.0 && \
   pip install --break-system-packages --ignore-installed cryptography runpod && \
   python3 handler.py'         # MODE_TO_RUN defaults to "pod" → runs once on the JFK sample
 ```
@@ -125,6 +130,8 @@ device=cuda compute_type=float16
 ------- MODEL READY -------
 RESULT: {'text': 'And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country.', 'language': 'en', 'duration': 11.0}
 ```
+Keep the PyAV pin with faster-whisper 1.2.1. Its decoder passes `metadata_errors` to PyAV. PyAV 19.0.2 rejects that argument when transcription starts.
+
 Edit `handler.py`, re-run, repeat. Each `pip install` / `apt-get install` you needed
 **goes into `requirements.txt` / the Dockerfile** — that list is the whole deliverable
 of this step.
