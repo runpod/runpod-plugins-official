@@ -116,8 +116,8 @@ keys at boot, so one added after the pod is running won't work until a restart.
     `runpodctl ssh add-key --key-file ~/.ssh/id_ed25519.pub` (or `--key "ssh-ed25519 …"`).
 - Get connection details for a specific pod: `runpodctl ssh info <pod-id>` (prints
   the ssh command + key path; does not connect).
-- Agents connect non-interactively:
-  `ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p <port> root@<host> 'cmd'`.
+- For unattended SSH, use the host and port from the current Pod. The first connection records the host key. Later connections reject a changed key. Verify a change before updating the saved key.
+  `ssh -o StrictHostKeyChecking=accept-new -p <port> root@<host> 'cmd'`.
 
 Serverless endpoints need no SSH.
 

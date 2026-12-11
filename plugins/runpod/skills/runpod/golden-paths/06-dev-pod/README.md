@@ -95,11 +95,11 @@ VS Code Remote-SSH needs (not the proxied `…@ssh.runpod.io` basic-SSH form). I
 key path to use (`ssh_key.path`); agents should use that exact path.
 
 ### 4. Verify it's actually interactive (not just "Running")
-Connect non-interactively (07's flags). Use the IP/port/key from `ssh info`:
+Set `IP`, `PORT` and `KEY` from the current Pod’s `ssh info` response.
 ```bash
-ssh -i /Users/you/.runpod/ssh/RunPod-Key-Go \
-    -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \
-    -p 17740 root@213.173.108.151 \
+ssh -i "$KEY" \
+    -o StrictHostKeyChecking=accept-new \
+    -p "$PORT" root@"$IP" \
     'hostname; nvidia-smi -L; python3 --version; \
      python3 -c "import torch; print(torch.__version__, torch.cuda.is_available())"; \
      df -h /workspace | tail -1'
@@ -116,7 +116,7 @@ mfs#euro-3.runpod.net:9421  839T  315T  524T  38% /workspace     # volume-backed
 ### 5. Prove `/workspace` persistence across a stop/restart
 Write a marker to `/workspace` and something to ephemeral `/root`, then `stop`→`start`:
 ```bash
-ssh ... -p 17740 root@213.173.108.151 \
+ssh ... -p "$PORT" root@"$IP" \
   'echo "devbox persistence $(date -u +%FT%TZ)" > /workspace/marker.txt; echo ephemeral > /root/ephemeral.txt'
 
 runpodctl pod stop  <pod-id>          # wait for desiredStatus EXITED
@@ -204,8 +204,7 @@ keep, `pod stop` between sessions (stopped pods still bill for disk + the volume
 don't need the GPU — drop `--gpu-id` and use `--compute-type cpu` (not exercised in this run).
 
 ## Skill gaps folded back
-- **`getting-started.md`** already documents key-before-boot + the non-interactive
-  `ssh -o StrictHostKeyChecking=no` pattern — confirmed correct in practice.
+- **`getting-started.md`** documents SSH key registration before boot and host key checks for later connections.
 - **`gotchas.md`** "Pod shows Running but ports aren't reachable yet" was extended with the
   concrete dev-pod finding: after a stop/start, `ssh info` can return a **stale external TCP
   port** and report READY before sshd is up — re-read `ssh info` and retry.

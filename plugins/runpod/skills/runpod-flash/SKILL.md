@@ -16,6 +16,8 @@ license: Apache-2.0
 
 # Runpod SDK apps (Flash)
 
+Review the project code and dependencies before a dev run or deployment. Worker code can read the Runpod API key in its environment.
+
 For an explicit Dockerfile/template project request, use
 [runpod-build-template](../runpod-build-template/SKILL.md). Do not replace that
 deliverable with Flash unless the user chooses its code-first workflow.

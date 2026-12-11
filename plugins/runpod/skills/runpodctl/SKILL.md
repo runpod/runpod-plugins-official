@@ -223,6 +223,8 @@ runpodctl model add --name "my-model" --model-path ./model   # upload a local mo
 runpodctl model remove --name "my-model" --owner <owner>
 ```
 
+Stage only the intended model files in a dedicated directory. Check hidden files and symlink targets before upload, especially with older CLI versions.
+
 `model add` also supports upload sessions, versioning, metadata, and private-source credentials: see live `runpodctl model add --help`.
 
 **Upload hardening** (builds with [runpod/runpodctl#405](https://github.com/runpod/runpodctl/pull/405) and [#406](https://github.com/runpod/runpodctl/pull/406), unreleased on top of v3.1.1): `.git`, `.env`, `.env.*`, `.envrc`, `.git-credentials` and `.netrc` under `--model-path` are skipped by default (stderr notice `skipped N sensitive entries … pass --include-hidden` — **not** a failure; `--include-hidden` re-includes them), a symlink resolving outside `--model-path` is refused before anything is created or uploaded (`model-path contains a symlink that points outside it`), and presigned URLs / signing elements are scrubbed from error text. Detail and fixes: [reference/command-reference.md](reference/command-reference.md#upload-hardening-405-406).

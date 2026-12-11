@@ -20,11 +20,11 @@ setup_ssh() {
 }
 
 start_jupyter() {
-    echo "Starting Jupyter Lab (no token)..."
+    echo "Starting Jupyter Lab on loopback..."
+    install -m 600 /dev/null /jupyter.log
     mkdir -p "$WORKSPACE_DIR"
-    nohup jupyter lab --allow-root --no-browser --port=8888 --ip=* \
-        --NotebookApp.token='' --NotebookApp.password='' \
-        --ServerApp.allow_origin=* --ServerApp.preferred_dir="$WORKSPACE_DIR" \
+    nohup jupyter lab --allow-root --no-browser --port=8888 --ip=127.0.0.1 \
+        --ServerApp.preferred_dir="$WORKSPACE_DIR" \
         &> /jupyter.log &
 }
 

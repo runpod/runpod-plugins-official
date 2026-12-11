@@ -141,15 +141,19 @@ server. It's referenced in the official docs under
 
 ```bash
 git clone https://github.com/justinwlin/Runpod-Network-Volume-Storage-Tool.git
-cd Runpod-Network-Volume-Storage-Tool && uv sync
+cd Runpod-Network-Volume-Storage-Tool
+git checkout --detach "${REVIEWED_COMMIT:?Set the reviewed commit SHA first}"
+uv sync --locked
 
-# Same S3 credentials as the AWS CLI above (access key = user id, secret = rps_... key)
+(
+# Load credentials for this transfer from your secret store.
 export RUNPOD_API_KEY=...
 export RUNPOD_S3_ACCESS_KEY=user_...
 export RUNPOD_S3_SECRET_KEY=rps_...
 
-uv run runpod-storage upload ./model-artifacts <volume-id>   # resumable — re-run to resume
-uv run runpod-storage list-volumes
+uv run --no-sync runpod-storage upload ./model-artifacts <volume-id>   # resumable — re-run to resume
+uv run --no-sync runpod-storage list-volumes
+)
 ```
 
 Plain `aws s3` (above) stays the zero-dependency baseline; reach for this tool when

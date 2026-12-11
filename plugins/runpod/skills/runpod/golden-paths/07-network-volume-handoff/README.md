@@ -73,7 +73,7 @@ runpodctl pod get <pod-id>                            # poll until it has a runt
 # (the SSH-over-TCP form from golden path 06):
 eval "$(runpodctl ssh info <pod-id> | python3 -c \
   'import sys,json; d=json.load(sys.stdin); print(f"IP={d[\"ip\"]} PORT={d[\"port\"]} KEY={d[\"ssh_key\"][\"path\"]}")')"
-ssh -i "$KEY" -o StrictHostKeyChecking=no -p "$PORT" root@"$IP" \
+ssh -i "$KEY" -o StrictHostKeyChecking=accept-new -p "$PORT" root@"$IP" \
   'echo "handoff ok" > /workspace/hello.txt && cat /workspace/hello.txt'   # verify BEFORE removing
 
 runpodctl pod remove <pod-id>                         # volume (and the file) persist

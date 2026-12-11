@@ -31,7 +31,7 @@ download, cache, or bake that artifact.
 | `docker` | Build/validate/push images to Docker Hub for Runpod to pull | [reference/docker.md](reference/docker.md) |
 | `aws` (S3) | Read/write network-volume storage over Runpod's S3 API | [reference/aws.md](reference/aws.md) |
 
-Each requires credentials before use. Read the per-tool reference for auth steps and commands; install is a separate one-time `<cli>-setup.md`.
+Check the installed CLI first. If installation is necessary, verify the publisher and run the installer before loading cloud credentials. For repeatable builds, pin dependencies and repositories to a reviewed release or commit. Supply credentials only to the command that needs them. Read the per-tool reference for auth steps and commands; install is a separate one-time `<cli>-setup.md`.
 
 These CLIs are usually one step inside a larger job. For the whole job the verified example is
 in [runpod/golden-paths/README.md](../runpod/golden-paths/README.md) — baking vs mounting a
