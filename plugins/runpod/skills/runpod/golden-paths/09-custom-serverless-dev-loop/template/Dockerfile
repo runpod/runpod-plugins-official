@@ -28,6 +28,6 @@ RUN pip install --no-cache-dir --break-system-packages faster-whisper \
  && pip install --no-cache-dir --break-system-packages --ignore-installed cryptography runpod
 
 COPY handler.py start.sh ./
-RUN chmod +x start.sh
+RUN chmod +x start.sh && rm -f /etc/ssh/ssh_host_*_key /etc/ssh/ssh_host_*_key.pub
 
 CMD ["./start.sh"]

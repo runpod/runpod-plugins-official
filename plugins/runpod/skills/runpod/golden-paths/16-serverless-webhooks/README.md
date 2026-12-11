@@ -92,10 +92,10 @@ runpodctl serverless create --template-id <template-id> --name gp16-echo-ep \
 
 ### 3. Submit the job WITH the webhook, then walk away
 ```bash
-EP=<endpoint-id>
-curl -s -X POST "https://api.runpod.ai/v2/$EP/run" \
+payload=$(jq -cn --arg url "${WEBHOOK_URL:?Set the approved HTTPS receiver}" '{input:{x:1},webhook:$url}') || exit 1
+curl --fail-with-body -sS -X POST "https://api.runpod.ai/v2/${EP:?Set the target endpoint ID}/run" \
   -H "Authorization: Bearer $RUNPOD_API_KEY" -H 'Content-Type: application/json' \
-  --data "$(jq -cn --arg url "${WEBHOOK_URL:?Set the approved HTTPS receiver}" '{input:{x:1},webhook:$url}')"
+  --data "$payload"
 # → {"id":"d7c6aa87-...-u1","status":"IN_QUEUE"}
 ```
 `/run` returns immediately with the job id. **You don't poll** — the result will be POSTed
