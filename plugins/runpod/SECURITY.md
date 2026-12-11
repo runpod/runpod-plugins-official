@@ -31,8 +31,8 @@ The companion CLI and cloud migration audits also flagged E004. The transfer gui
 
 - The migration scanner regression hook and cloud migration unit tests use synthetic private values. Both check Markdown and JSON for the value and confirm the file location remains available.
 - The vLLM client tests cover both gateway URL formats, the Pod proxy, loopback, key selection and rejected URL forms. They use no cloud credentials.
-- Local Jupyter started with the example flags on loopback. Its contents API returned 403 without a token and 200 with the generated token.
-- The local HTTP check returned 200 for the readiness page and 404 for a file outside its directory.
+- The Linux amd64 dual-mode image ran Jupyter on loopback. Through an SSH tunnel, its contents API returned 403 without a token and 200 with the generated token. Both Pod mode and the local Serverless SDK transcribed the 11-second audio fixture on CPU.
+- Two containers from the minimal Pod image generated distinct SSH host keys at startup. SSH and SCP worked. Reusing a saved host identity with the second container failed. The readiness page returned 200 and a file outside its directory returned 404.
 - Repository CI checks skill metadata, guide links, scanner behavior and supported Python versions. These checks do not exercise a paid deployment or rerun the marketplace audit.
 
 ### Independent scan of the shipped files
@@ -42,7 +42,7 @@ Cisco AI Skill Scanner 2.3.3 scanned all 18 skill directories from clean Git exp
 | Revision | Critical | High | Medium | Low |
 | --- | ---: | ---: | ---: | ---: |
 | Base `3cbda6b` | 4 | 8 | 23 | 14 |
-| Reviewed changes | 0 | 3 | 25 | 13 |
+| Reviewed changes | 0 | 3 | 25 | 12 |
 
 All three high findings are `MDBLOCK_PYTHON_EVAL_EXEC`. Two point to the Azure model migration example. One points to the fine-tuned adapter example. Each calls the model’s `.eval()` method to select inference mode. None calls Python’s built-in `eval()` or `exec()`. Loading a model still requires a trusted artifact. The totals include every medium and low finding.
 
