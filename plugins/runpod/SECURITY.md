@@ -49,6 +49,8 @@ The test removed its Flash app, four endpoints, two Pods, two worker templates, 
 
 - The production handoff test used runpodctl v3.2.0 with a new RTX 2000 Ada Pod and a new network volume in EU-RO-1. The CLI returned the SSH address with `pod create --wait`. The guide wrote the marker, verified its contents over SSH, and removed the Pod. The API confirmed deletion of the test Pod and volume.
 - The handoff regression test runs the published shell block. A failed create, missing SSH fields, invalid port, or failed remote check stops the block before Pod deletion.
+- The path 03 Flash dev test used SDK 2.5.0 on an AMPERE_16 GPU. The worker returned the English Gettysburg transcript in 61.3 seconds. The API confirmed deletion of all three test endpoints used to check the example.
+- The revised path 09 handler transcribed the 11-second JFK clip in English on a new RTX 2000 Ada Pod with CUDA and FP16. The API confirmed deletion of that Pod. The handler accepts short, self-contained audio clips and processes them in memory.
 - The model upload test used synthetic files and a local upload command. The staged directory contained only the selected regular files. Missing files, symbolic links, and upload failures stopped the example and removed its temporary directory.
 
 ### Independent scan of the shipped files
@@ -58,11 +60,11 @@ Cisco AI Skill Scanner 2.3.3 scanned all 18 skill directories from clean Git exp
 | Revision | Critical | High | Medium | Low |
 | --- | ---: | ---: | ---: | ---: |
 | Base `3cbda6b` | 4 | 8 | 23 | 14 |
-| Reviewed changes | 0 | 3 | 26 | 12 |
+| Reviewed changes | 0 | 3 | 29 | 12 |
 
 All three high findings are `MDBLOCK_PYTHON_EVAL_EXEC`. Two point to the Azure model migration example. One points to the fine-tuned adapter example. Each calls the model’s `.eval()` method to select inference mode. None calls Python’s built-in `eval()` or `exec()`. Loading a model still requires a trusted artifact. The totals include every medium and low finding.
 
-One medium finding in path 07 reports that `$KEY` flows to `sh`. The example passes the quoted local identity file path to `ssh -i`. SSH uses the file locally to authenticate to the selected Pod.
+Three medium findings in path 07 trace the identity file path, port, and IP address into the SSH command. The guide reads all three from the CLI response for the newly created Pod. SSH uses the identity file locally. Another medium finding flags a network request in the transcription template. Its interactive Pod test downloads a fixed sample from a pinned commit. Queue jobs supply audio bytes.
 
 To repeat the comparison, export each revision into an empty directory. Run this command inside each export:
 

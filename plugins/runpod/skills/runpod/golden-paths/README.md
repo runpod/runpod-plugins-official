@@ -83,7 +83,7 @@ observed output) → Gotchas we hit → Cost & cleanup → Skill gaps folded bac
 | | ↳ [Variant C — pinned, private, driven by the API](02-comfyui-pod/variant-c-pinned-api.md) | | existing Pod + pinned install, loopback | live-verified 2026-11-09 |
 | 03 | [Whisper endpoint (audio → text)](03-whisper-endpoint/README.md) | serverless | — | live-verified 2026-07-07 |
 | | ↳ [Variant A — Runpod Hub worker](03-whisper-endpoint/variant-a-hub.md) | | runpodctl + Hub (recommended) | live-verified 2026-07-07 |
-| | ↳ [Variant B — from scratch with the Runpod SDK](03-whisper-endpoint/variant-b-flash.md) | | Runpod SDK `@app.queue` (`rp flash`) | live-verified 2026-10-16 |
+| | ↳ [Variant B — from scratch with the Runpod SDK](03-whisper-endpoint/variant-b-flash.md) | | Runpod SDK `@app.queue` (`rp flash`) | live-verified 2026-12-12 |
 | 04 | [LoRA fine-tune (training run) on a pod](04-finetune-pod/README.md) | pod / batch job | runpodctl pod + volume | live-verified 2026-07-10 (training phase, via 08) |
 | 05 | [Custom model → serverless endpoint](05-model-to-endpoint-pipeline/README.md) | cross-lane pipeline | hf → docker → runpodctl | live-verified 2026-07-10 |
 | 06 | [Interactive dev pod (SSH / VS Code)](06-dev-pod/README.md) | pod / interactive | runpodctl pod + volume | live-verified 2026-07-10 |

@@ -190,8 +190,7 @@ HuggingFace models stay in code (see [reference/patterns.md](reference/patterns.
    ([reference/patterns.md](reference/patterns.md#loading-ml-models)).
 9. **Tasks bill until they return.** A `.spawn()`ed task that you never `wait()` or `cancel()`
    keeps its Pod running after your script exits.
-10. **Native CUDA libraries go in `dependencies` too**, e.g. faster-whisper needs
-    `nvidia-cublas-cu12` + `nvidia-cudnn-cu12` or it silently falls back to CPU.
+10. **Declare native CUDA libraries in `dependencies`.** The faster-whisper example loads cuBLAS and cuDNN from the installed wheels before GPU inference. [Verified example](../runpod/golden-paths/03-whisper-endpoint/variant-b-flash.md)
 11. **Dev sessions and tasks need local Python 3.10–3.14.** They ship code pickled by your
     interpreter, so the worker matches your local version. Deploy falls back to 3.12 with a
     warning on other versions; `rp flash deploy --python-version` sets it explicitly.
