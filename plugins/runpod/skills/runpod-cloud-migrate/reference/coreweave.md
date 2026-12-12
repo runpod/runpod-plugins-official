@@ -200,6 +200,7 @@ After (`handler.py`, added to the same image with `CMD ["python", "-u", "handler
 ```python
 import re
 import subprocess
+import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -217,7 +218,7 @@ def handler(job):
     results.mkdir(exist_ok=True)
     with TemporaryDirectory(dir=results) as work:
         pending = Path(work) / "embedding.parquet"
-        subprocess.run(["python", "embed.py", "--input", source, "--output", pending], check=True)
+        subprocess.run([sys.executable, "embed.py", "--input", source, "--output", pending], check=True)
         output = results / f"{shard}-{Path(work).name}.parquet"
         pending.replace(output)
     return {"output": str(output)}
