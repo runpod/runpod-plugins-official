@@ -5,7 +5,7 @@ description: >-
   (runpod-mcp and the journey playbooks it routes to, such as runpod-serverless-deploy,
   runpod-pod-deploy, runpod-pod-doctor and runpod-cost-audit; runpodctl, runpod-flash, runpod-companion-clis,
   runpod-usage, runpod-templates, runpod-build-template, runpod-migrate, runpod-cloud-migrate) and
-  indexes the end-to-end worked examples (golden paths). Use it before any
+  indexes the end-to-end worked examples (golden paths). The examples include local file access, SSH, and authenticated HTTPS requests to Runpod for deployment and inference. Use it before any
   multi-step or provisioning task, even when the lane is clear, to check for a
   matching golden path; for the Runpod MCP tools, runpod-mcp owns
   the answer contract, connection and tool rules.

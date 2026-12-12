@@ -3,7 +3,7 @@ name: runpod-migrate
 description: >-
   Migrate a codebase from the Runpod GraphQL API or REST v1 to REST v2 — inventory
   which parts use which API version, rewrite the call sites, flag breaking changes,
-  and verify. Use when someone asks to move to v2, asks what v2 would change, or
+  and verify. The inventory script searches local files and can write a local report. API calls in test fixtures are sample source text. Use when someone asks to move to v2, asks what v2 would change, or
   asks which Runpod API their code is on. For managing infrastructure rather than
   migrating code, use runpod-mcp or runpodctl; to move a workload to Runpod from another
   cloud or platform, use runpod-cloud-migrate.

@@ -120,7 +120,7 @@ scp -i "$KEY" -o StrictHostKeyChecking=accept-new -P "$PORT" \
 # faster-whisper installs clean; runpod needs two extra pip flags on this base (see below)
 ssh -i "$KEY" -o StrictHostKeyChecking=accept-new -p "$PORT" root@"$IP" 'cd /app && \
   pip install --break-system-packages faster-whisper==1.2.1 av==16.1.0 && \
-  pip install --break-system-packages --ignore-installed cryptography runpod && \
+  pip install --break-system-packages --ignore-installed cryptography runpod==2.5.0 && \
   python3 handler.py'         # MODE_TO_RUN defaults to "pod" → runs once on the JFK sample
 ```
 Verified output on the pod (whisper `base`, cuda `float16`):

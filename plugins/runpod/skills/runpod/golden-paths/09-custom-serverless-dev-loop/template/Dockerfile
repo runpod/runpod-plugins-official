@@ -25,7 +25,7 @@ WORKDIR $WORKSPACE_DIR
 # different flags (see the two RUN lines below). The COPY keeps the manifest in the image.
 COPY requirements.txt ./
 RUN pip install --no-cache-dir --break-system-packages faster-whisper==1.2.1 av==16.1.0 \
- && pip install --no-cache-dir --break-system-packages --ignore-installed cryptography runpod
+ && pip install --no-cache-dir --break-system-packages --ignore-installed cryptography runpod==2.5.0
 
 COPY handler.py audio_input.py start.sh ./
 RUN chmod +x start.sh && rm -f /etc/ssh/ssh_host_*_key /etc/ssh/ssh_host_*_key.pub

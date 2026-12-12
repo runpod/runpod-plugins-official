@@ -4,7 +4,7 @@ description: >-
   Move a workload from another cloud or GPU platform to Runpod: Vast.ai, Lambda, CoreWeave,
   Paperspace, Modal, Replicate, Baseten, Together AI, Fireworks AI, fal, Hugging Face
   Inference Endpoints, AWS, Google Cloud or Azure. Inventories what the project uses, maps
-  it to Runpod, plans, then migrates one workload at a time with verification. To move
+  it to Runpod, writes local inventory reports, plans, then migrates one workload at a time with verification. To move
   Runpod code between Runpod API versions, use runpod-migrate instead.
 allowed-tools: Bash(python3 ${CLAUDE_PLUGIN_ROOT}/skills/runpod-cloud-migrate/scripts/scan_cloud_usage.py:*) Bash(rg:*)
 compatibility: Linux, macOS, Windows

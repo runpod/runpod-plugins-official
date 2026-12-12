@@ -193,21 +193,34 @@ The explicit mount `path` keeps `--download-dir /models` unchanged. Reach it at
 
 Before: `command: ["python", "embed.py"]`, `args: ["--input", "...", "--output", "..."]`.
 
+Use a volume owned by the workload. Only trusted processes should write its shards and embeddings directories. Each job gets its own output directory.
+
 After (`handler.py`, added to the same image with `CMD ["python", "-u", "handler.py"]`):
 
 ```python
+import re
 import subprocess
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
 import runpod
 
 def handler(job):
-    args = job["input"]
-    result = subprocess.run(
-        ["python", "embed.py", "--input", args["input"], "--output", args["output"]],
-        capture_output=True, text=True,
-    )
-    if result.returncode != 0:
-        raise RuntimeError(result.stderr[-2000:])
-    return {"output": args["output"]}
+    shard = job["input"]["shard"]
+    if not isinstance(shard, str) or not re.fullmatch(r"[0-9]{4}", shard):
+        raise ValueError("Expected a four-digit shard ID")
+    volume = Path("/runpod-volume")
+    source = volume / "shards" / f"{shard}.jsonl"
+    if source.is_symlink() or not source.is_file():
+        raise ValueError("Expected a regular shard file")
+    results = volume / "embeddings"
+    results.mkdir(exist_ok=True)
+    with TemporaryDirectory(dir=results) as work:
+        pending = Path(work) / "embedding.parquet"
+        subprocess.run(["python", "embed.py", "--input", source, "--output", pending], check=True)
+        output = results / f"{shard}-{Path(work).name}.parquet"
+        pending.replace(output)
+    return {"output": str(output)}
 
 runpod.serverless.start({"handler": handler})
 ```
@@ -221,7 +234,7 @@ runpodctl serverless create --name embedder --template-id TEMPLATE_ID \
   --network-volume-id NETWORK_VOLUME_ID --execution-timeout 3600
 curl -s -X POST https://api.runpod.ai/v2/ENDPOINT_ID/run \
   -H "Authorization: Bearer $RUNPOD_API_KEY" -H "Content-Type: application/json" \
-  -d '{"input":{"input":"/runpod-volume/shards/0001.jsonl","output":"/runpod-volume/embeddings/0001.parquet"}}'
+  -d '{"input":{"shard":"0001"}}'
 ```
 
 ### Job to an SDK task

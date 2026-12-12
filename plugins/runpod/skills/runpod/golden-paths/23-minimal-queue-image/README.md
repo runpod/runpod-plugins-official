@@ -44,7 +44,7 @@ block first. For this path specifically:
 
 - **`handler.py`** — `handler(event)` reads `event["input"]`, returns a dict.
   `runpod.serverless.start({"handler": handler})` runs the worker loop.
-- **`requirements.txt`** — just `runpod`.
+- **`requirements.txt`** — pins the Runpod SDK to `2.5.0`.
 - **`Dockerfile`** — `FROM python:3.11-slim`; deps layer before code; `CMD` runs the handler.
 
 > This CPU demo uses `python:3.11-slim` (honest + pulls fast). A GPU workload should build
@@ -113,12 +113,10 @@ docker run --rm --platform linux/amd64 <namespace>/rp-gp23-queue:v1 \
   python -u handler.py --test_input '{"input":{"name":"local"}}'
 ```
 
-**Observed locally:**
+**Local check with SDK 2.5.0:**
 
 ```text
---- Starting Serverless Worker | Version 1.10.1 ---
-INFO   | test_input set, using test_input as job input.
-INFO   | local_test | Handler output: {'message': 'hello local', 'echo': {'name': 'local'}}
+INFO   | Job result: {'output': {'message': 'hello local', 'echo': {'name': 'local'}}}
 INFO   | Local testing complete, exiting.
 ```
 

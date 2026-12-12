@@ -215,6 +215,8 @@ def train():
 
 @app.task(gpu="A100", image="my-org/trainer:v1", mounts={"/artifacts": artifacts})
 def evaluate(model_dir: str):
+    if model_dir != "model":
+        raise ValueError("Expected the model produced by the training task")
     subprocess.run(["python", "evaluate.py", "--model", str(artifacts.path / model_dir)], check=True)
 
 @runpod.local_entrypoint

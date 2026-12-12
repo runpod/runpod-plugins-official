@@ -2,7 +2,7 @@
 name: runpod-templates
 description: >-
   Find, use, and troubleshoot official Runpod Pod templates, including ComfyUI
-  workflow model metadata repair. For creating or optimizing Dockerfiles and
+  workflow model metadata repair. The bundled tools read local PNG and workflow files and write repaired workflow JSON when requested. For creating or optimizing Dockerfiles and
   application template projects use runpod-build-template; deploy through runpod-mcp
   or runpodctl.
 allowed-tools: Bash(python3 -B ${CLAUDE_PLUGIN_ROOT}/skills/runpod-templates/scripts/extract_png_workflow.py:*) Bash(python3 -B ${CLAUDE_PLUGIN_ROOT}/skills/runpod-templates/scripts/inventory_workflow_models.py:*) Bash(python3 -B ${CLAUDE_PLUGIN_ROOT}/skills/runpod-templates/scripts/apply_model_metadata.py:*)
