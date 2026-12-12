@@ -151,9 +151,7 @@ right architecture** (Runpod hosts are x86_64) and push:
 ```bash
 docker build --platform linux/amd64 -t <you>/whisper-dualmode:v1 template/ --push
 ```
-Verified: built and pushed `<your-registry>/whisper-dualmode:v1`
-(digest `sha256:e1f739029af2…`). The two-step pip install in the Dockerfile installed
-`cryptography-49.0.0` + `runpod-1.10.1` + `faster-whisper` with no uninstall conflict.
+The July 2026 image build used Runpod SDK 1.10.1 (digest `sha256:e1f739029af2…`). The current Dockerfile pins SDK 2.5.0. Record the digest of your own build.
 > Pin an explicit tag (`:v1`), never `:latest` (see
 > [`../../../runpod-usage/reference/docker.md`](../../../runpod-usage/reference/docker.md)).
 > Swap `--build-arg BASE_IMAGE=...` to change torch/CUDA (matrix in the Dockerfile header).

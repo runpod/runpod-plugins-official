@@ -193,7 +193,7 @@ The explicit mount `path` keeps `--download-dir /models` unchanged. Reach it at
 
 Before: `command: ["python", "embed.py"]`, `args: ["--input", "...", "--output", "..."]`.
 
-Use a volume owned by the workload. Only trusted processes should write its shards and embeddings directories. Each job gets its own output directory.
+Use a volume owned by the workload. Only trusted processes should write its shards and embeddings directories. Each job uses a temporary directory and publishes a uniquely named file under `embeddings/` after the script succeeds.
 
 After (`handler.py`, added to the same image with `CMD ["python", "-u", "handler.py"]`):
 
