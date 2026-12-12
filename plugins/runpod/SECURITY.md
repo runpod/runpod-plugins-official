@@ -60,11 +60,24 @@ Cisco AI Skill Scanner 2.3.3 scanned all 18 skill directories from clean Git exp
 | Revision | Critical | High | Medium | Low |
 | --- | ---: | ---: | ---: | ---: |
 | Base `3cbda6b` | 4 | 8 | 23 | 14 |
-| Reviewed changes | 0 | 3 | 29 | 12 |
+| Reviewed changes | 0 | 3 | 29 | 10 |
 
 All three high findings are `MDBLOCK_PYTHON_EVAL_EXEC`. Two point to the Azure model migration example. One points to the fine-tuned adapter example. Each calls the model’s `.eval()` method to select inference mode. None calls Python’s built-in `eval()` or `exec()`. Loading a model still requires a trusted artifact. The totals include every medium and low finding.
 
 Three medium findings in path 07 trace the identity file path, port, and IP address into the SSH command. The guide reads all three from the CLI response for the newly created Pod. SSH uses the identity file locally. Another medium finding flags a network request in the transcription template. Its interactive Pod test downloads a fixed sample from a pinned commit. Queue jobs supply audio bytes.
+
+The two custom worker examples in paths 09 and 23 pin the Runpod SDK to 2.5.0. This removed both unpinned dependency findings. The CoreWeave example accepts a shard ID and chooses the file paths on the worker. The Paperspace example checks the model directory returned by the training task. Both still use subprocesses to run workload scripts.
+
+| Medium and low findings | Count | What the rule matched |
+| --- | ---: | --- |
+| Medium | 8 | HTTP GET strings used as input to scanner unit tests |
+| Medium | 7 | Skill descriptions and declared tools compared with network or file operations in bundled content |
+| Medium | 7 | Shell variables passed to SSH, Python or the readiness server |
+| Medium | 5 | Three HTTP POST examples and two workload subprocess examples |
+| Medium | 2 | One fixed audio sample download and one deliberately damaged PNG checksum in a test |
+| Low | 5 | Address patterns and hostnames in code and test inputs |
+| Low | 4 | Regular expression searches and filename matching in bundled scripts |
+| Low | 1 | Number of files in the router skill |
 
 To repeat the comparison, export each revision into an empty directory. Run this command inside each export:
 
