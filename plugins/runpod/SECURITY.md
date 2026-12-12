@@ -45,6 +45,12 @@ The companion CLI and cloud migration audits also flagged E004. The transfer gui
 
 The test removed its Flash app, four endpoints, two Pods, two worker templates, and two volumes. The API confirmed that all recorded resource IDs were absent.
 
+### Follow-up review tests, 2026-12-12
+
+- The production handoff test used runpodctl v3.2.0 with a new RTX 2000 Ada Pod and a new network volume in EU-RO-1. The CLI returned the SSH address with `pod create --wait`. The guide wrote the marker, verified its contents over SSH, and removed the Pod. The API confirmed deletion of the test Pod and volume.
+- The handoff regression test runs the published shell block. A failed create, missing SSH fields, invalid port, or failed remote check stops the block before Pod deletion.
+- The model upload test used synthetic files and a local upload command. The staged directory contained only the selected regular files. Missing files, symbolic links, and upload failures stopped the example and removed its temporary directory.
+
 ### Independent scan of the shipped files
 
 Cisco AI Skill Scanner 2.3.3 scanned all 18 skill directories from clean Git exports. Both runs used the default rules and behavioral analysis. Neither run used an LLM service, uploaded files, or suppressed findings.

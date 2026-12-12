@@ -72,7 +72,8 @@ A trimmed, whisper-flavored version of the base repo. Four files:
 
 | File | Role |
 | --- | --- |
-| [`handler.py`](template/handler.py) | Loads whisper once at import; `handler(event)` transcribes `audio_url`/`audio_base64`; `pod` mode runs it once on a sample, `serverless` mode hands it to the SDK. |
+| [`handler.py`](template/handler.py) | Loads whisper once at import; `handler(event)` transcribes the bytes in `audio_base64`; `pod` mode runs it once on a sample, `serverless` mode hands it to the SDK. |
+| [`audio_input.py`](template/audio_input.py) | Checks the input size and duration, then decodes a self-contained audio file in memory. |
 | [`start.sh`](template/start.sh) | `pod` → SSH + Jupyter + `sleep infinity`; `serverless` → `python handler.py`. |
 | [`Dockerfile`](template/Dockerfile) | `ARG BASE_IMAGE` defaulting to the exact image behind `runpod-torch-v280` (`runpod/pytorch:1.0.2-cu1281-torch280-ubuntu2404`) so torch/CUDA already match hosts; installs the deps, copies the two scripts. |
 | [`requirements.txt`](template/requirements.txt) | `runpod` + `faster-whisper` (torch comes from the base image — don't reinstall it). The Dockerfile installs them in **two steps** — see the cryptography gotcha below. |
@@ -85,19 +86,19 @@ The example runs Jupyter as root inside the Pod. It binds to loopback and keeps 
 Create a GPU pod on an official Runpod PyTorch template (or the base repo's
 template), register an SSH key first, remove it when done. Same shape as golden path
 [06](../06-dev-pod/README.md)/[07](../07-network-volume-handoff/README.md):
+If the wait times out or you interrupt it, the Pod may still be running. Read its ID from the CLI error. Inspect that Pod before you retry. [CLI errors](../../../runpodctl/reference/output-and-errors.md)
+
 ```bash
-runpodctl pod create --name whisper-dev-09 \
+# Run this block in a Bash script. A failed command stops the script.
+set -e
+POD=$(runpodctl pod create --name whisper-dev-09 \
   --template-id runpod-torch-v280 --gpu-id "NVIDIA GeForce RTX 4090" \
   --data-center-ids EU-RO-1 --container-disk-in-gb 30 \
-  --ssh
-  # heavy models -> add: --network-volume-id <vol-id> --volume-mount-path /workspace
-runpodctl pod get <pod-id>        # poll until "ssh" block has an ip/port (see 06 bad-draw gotcha)
-# once ready, read ip / port / key from `ssh info` into shell vars (SSH-over-TCP form, golden path 06);
-# every ssh/scp below uses "$IP"/"$PORT"/"$KEY":
-# Set POD_ID to the test Pod ID. Continue only after all four assignments succeed.
-SSH_INFO=$(runpodctl ssh info "$POD_ID") &&
-IP=$(jq -er '.ip | strings | select(length > 0)' <<< "$SSH_INFO") &&
-PORT=$(jq -er '.port | tonumber | select(. > 0 and . <= 65535)' <<< "$SSH_INFO") &&
+  --ssh --wait)
+POD_ID=$(jq -er '.id | strings | select(length > 0)' <<< "$POD")
+SSH_INFO=$(jq -ec '.ssh | objects' <<< "$POD")
+IP=$(jq -er '.ip | strings | select(length > 0)' <<< "$SSH_INFO")
+PORT=$(jq -er '.port | tonumber | select(. == floor and . > 0 and . <= 65535)' <<< "$SSH_INFO")
 KEY=$(jq -er '.ssh_key.path | strings | select(length > 0)' <<< "$SSH_INFO")
 ```
 Verified (2026-07-10): pod `5dsx6eoxk02fod` (RTX 4090, EU-RO-1, $0.69/hr) came up with an
@@ -109,10 +110,10 @@ SSH endpoint within ~2 min. `runpod-torch-v280` resolves to the image
 SSH in, drop the template into `/app`, and run the pod-mode self-test until it
 transcribes. This is the fast inner loop — **no image rebuild per change**:
 ```bash
-# copy the four template files up to /app on the pod (scp uses -P for the port, ssh uses -p):
+# copy the template files up to /app on the pod (scp uses -P for the port, ssh uses -p):
 ssh -i "$KEY" -o StrictHostKeyChecking=accept-new -p "$PORT" root@"$IP" 'mkdir -p /app'
 scp -i "$KEY" -o StrictHostKeyChecking=accept-new -P "$PORT" \
-  template/handler.py template/start.sh template/Dockerfile template/requirements.txt \
+  template/handler.py template/audio_input.py template/start.sh template/Dockerfile template/requirements.txt \
   root@"$IP":/app/
 
 # then install deps + run the pod-mode self-test over SSH (no image rebuild per change):
@@ -130,7 +131,7 @@ device=cuda compute_type=float16
 ------- MODEL READY -------
 RESULT: {'text': 'And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country.', 'language': 'en', 'duration': 11.0}
 ```
-Keep the PyAV pin with faster-whisper 1.2.1. Its decoder passes `metadata_errors` to PyAV. PyAV 19.0.2 rejects that argument when transcription starts.
+The template pins PyAV 16.1.0 and faster-whisper 1.2.1. The input decoder converts audio to mono 16 kHz samples before it calls Whisper.
 
 Edit `handler.py`, re-run, repeat. Each `pip install` / `apt-get install` you needed
 **goes into `requirements.txt` / the Dockerfile** — that list is the whole deliverable
@@ -200,14 +201,17 @@ mode flip is baked into the template, so every worker serves instead of sleeping
 > network volume requires it.
 
 ### 6. Verify with a real request — "up" ≠ "ready"
-Send a **non-empty** input and poll (first call cold-starts; may exceed `runsync`):
+Send a short WAV, FLAC, MP3, or Ogg clip as base64. The worker accepts up to 6 MiB and five minutes per job. It decodes the bytes in memory. Only the Pod self-test downloads the pinned JFK sample. To submit the same sample, download it on the client and stream the JSON request body:
 ```bash
-curl -s https://api.runpod.ai/v2/<endpoint-id>/run -H "Authorization: Bearer $RUNPOD_API_KEY" \
-  -H 'Content-Type: application/json' \
-  -d '{"input":{"audio_url":"https://github.com/openai/whisper/raw/main/tests/jfk.flac"}}'
+set -e
+set -o pipefail
+curl -fsS -o jfk.flac https://raw.githubusercontent.com/openai/whisper/86098128c0b4f24f0e2aa2994de830614b474227/tests/jfk.flac
+base64 < jfk.flac | tr -d '\r\n' | jq -Rs '{input:{audio_base64:.}}' |
+  curl --fail-with-body -sS "https://api.runpod.ai/v2/${EP:?Set the test endpoint ID}/run" \
+    -H "Authorization: Bearer $RUNPOD_API_KEY" -H 'Content-Type: application/json' --data-binary @-
 # → {"id":"<job-id>","status":"IN_QUEUE"}   then poll /status/<job-id> until COMPLETED
 ```
-Verified result (2026-07-10) — the first (cold) call returned `COMPLETED`, `delayTime`
+Historical result with the original URL input (2026-07-10) — the first (cold) call returned `COMPLETED`, `delayTime`
 ~59.9 s (worker spin-up + image pull), `executionTime` 2.26 s (GPU transcription):
 ```json
 {"status":"COMPLETED","delayTime":59877,"executionTime":2257,
@@ -268,7 +272,7 @@ Green: #3 passed via a real `/run` from off-platform.
 - **Load the model at import, not per request** — the whole dual-mode invariant (and
   the cold-start rule) depends on it. Same as the flash "load once" rule.
 - **Empty input:** the serverless SDK rejects an empty `{"input":{}}` — send real
-  fields (`audio_url`/`audio_base64`). (Same bite as golden paths 07/08.)
+  field (`audio_base64`). (Same bite as golden paths 07/08.)
 - **`MODE_TO_RUN` default is `pod`** — if you forget to set it on the endpoint, the
   worker will start Jupyter and sleep instead of serving. Always set
   `--env MODE_TO_RUN=serverless`.
@@ -282,13 +286,13 @@ Green: #3 passed via a real `/run` from off-platform.
 
 ## Cost & cleanup
 ```bash
-runpodctl pod remove <pod-id>              # after you've built the image
+runpodctl pod delete "$POD_ID"              # after you've built the image
 runpodctl serverless delete <endpoint-id>  # scale-to-zero (~$0 idle) but delete when done
 runpodctl template delete <template-id>    # the serverless template from step 5 (free, but tidy)
 runpodctl network-volume delete <vol-id>   # if you created one (pod removed first)
 runpodctl pod list && runpodctl serverless list && runpodctl network-volume list   # confirm clean
 ```
-Pod cost guard: `runpodctl pod remove <pod-id>` when done. The pushed
+Pod cost guard: `runpodctl pod delete "$POD_ID"` when done. The pushed
 Docker image (`<your-registry>/whisper-dualmode:v1`) is kept — endpoints reference it by tag.
 
 ## Relation to the other paths

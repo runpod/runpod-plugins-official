@@ -61,13 +61,11 @@ size / I/O / a lighter image, or nothing on the Hub fits.
 - [Variant A — Runpod Hub worker](variant-a-hub.md) (recommended)
 - [Variant B — from scratch with flash](variant-b-flash.md)
 
-## Input & output schema (shared)
+## Input and output
 
 Both variants speak the Runpod job API. Body is always `{"input": { ... }}`.
 
-> **Variant B caveat:** a flash handler nests the value under its **parameter
-> name** — see the raw-HTTP gotcha in [variant-b-flash.md](variant-b-flash.md).
-> The schema below is the plain Hub contract (Variant A).
+> Variant B accepts short clips as base64 in `audio_base64`. Its worker decodes the audio in memory. The schema below applies to the Hub worker in Variant A.
 
 Key input fields (WhisperX Hub worker, Variant A):
 
@@ -83,7 +81,7 @@ Key input fields (WhisperX Hub worker, Variant A):
 **Output:** `{"output": {"detected_language": "en", "segments": [{"start","end","text", ...}]}}`.
 The transcript is the concatenation of `segments[].text`.
 
-**"Uploading" audio:** there is no file-upload step. Either (a) host the file at a
+**Sending audio to the Hub worker:** there is no file-upload step. Either (a) host the file at a
 public URL and pass it as `audio_file`, or (b) base64-encode the bytes and pass the
 string as `audio_file`. Base64 rides the job payload, so respect the limits:
 `/run` ~10 MB, `/runsync` ~20 MB. For larger files, use a URL (presigned S3/GCS

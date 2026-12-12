@@ -215,17 +215,17 @@ Exact flags: `runpodctl network-volume <action> --help`.
 
 `runpodctl model` manages the **Runpod Model Repository**: managed, versioned storage for your **own** model artifacts (upload once, distributed to workers; not pinned to a data center like a network volume). What it is, why/how, migrating off a baked-in model, and Model-Repo-vs-volume: **[reference/model-caching.md](reference/model-caching.md)**.
 
+**Before a local upload**, review each model file, including configuration and tokenizer files. The v3.2.0 uploader includes hidden files and follows links to regular files. Use the [staged upload example](reference/model-caching.md#stage-a-local-model-for-upload) to copy only the selected files into a fresh directory. [Tagged uploader](https://github.com/runpod/runpodctl/blob/v3.2.0/cmd/model/add_model_to_repo.go#L504-L548)
+
 ```bash
-runpodctl model list [--all] [--name "llama"] [--provider "meta"]   # yours by default; --all = not just yours
-runpodctl model add --name "my-model" --model-path ./model   # upload a local model dir (multipart)
-runpodctl model remove --name "my-model" --owner <owner>
+runpodctl model list [--all] [--name "llama"] [--provider "meta"]   # yours by default
 ```
 
-Stage only the intended model files in a dedicated directory. In v3.2.0, the uploader includes hidden files and follows links to regular files. Inspect the directory, including hidden entries, and copy only reviewed regular files into it. [v3.2.0 upload source](https://github.com/runpod/runpodctl/blob/v3.2.0/cmd/model/add_model_to_repo.go#L504-L548)
+To remove a specific model, use `runpodctl model remove --name "$MODEL_NAME" --owner "$MODEL_OWNER"` after confirming both values.
 
 `model add` also supports upload sessions, versioning, metadata, and private-source credentials: see live `runpodctl model add --help`.
 
-**Upload hardening** (builds with [runpod/runpodctl#405](https://github.com/runpod/runpodctl/pull/405) and [#406](https://github.com/runpod/runpodctl/pull/406), unreleased on top of v3.1.1): `.git`, `.env`, `.env.*`, `.envrc`, `.git-credentials` and `.netrc` under `--model-path` are skipped by default (stderr notice `skipped N sensitive entries … pass --include-hidden` — **not** a failure; `--include-hidden` re-includes them), a symlink resolving outside `--model-path` is refused before anything is created or uploaded (`model-path contains a symlink that points outside it`), and presigned URLs / signing elements are scrubbed from error text. Detail and fixes: [reference/command-reference.md](reference/command-reference.md#upload-hardening-405-406).
+**Upload hardening** (builds with [runpod/runpodctl#405](https://github.com/runpod/runpodctl/pull/405) and [#406](https://github.com/runpod/runpodctl/pull/406), absent from the v3.2.0 release): `.git`, `.env`, `.env.*`, `.envrc`, `.git-credentials` and `.netrc` under `--model-path` are skipped by default (stderr notice `skipped N sensitive entries … pass --include-hidden` — **not** a failure; `--include-hidden` re-includes them), a symlink resolving outside `--model-path` is refused before anything is created or uploaded (`model-path contains a symlink that points outside it`), and presigned URLs / signing elements are scrubbed from error text. Detail and fixes: [reference/command-reference.md](reference/command-reference.md#upload-hardening-405-406).
 
 ### Info & SSH
 

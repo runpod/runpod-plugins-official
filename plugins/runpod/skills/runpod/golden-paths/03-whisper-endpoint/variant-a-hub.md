@@ -76,7 +76,7 @@ don't wait it out.** (This is the shared "broken Hub worker" gotcha in the
 ## Verify it works
 
 Warm / small-payload sync call (see the shared
-[input & output schema](README.md#input--output-schema-shared) for all fields):
+[input & output schema](README.md#input-and-output) for all fields):
 
 ```bash
 curl -s https://api.runpod.ai/v2/<endpoint-id>/runsync \

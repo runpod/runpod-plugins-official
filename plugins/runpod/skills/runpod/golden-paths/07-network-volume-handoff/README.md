@@ -61,28 +61,28 @@ runpodctl network-volume create --name handoff-demo --size 10 --data-center-id E
 ```
 
 ### 2. Pod writes the artifact, then is removed (volume persists)
+If the wait times out or you interrupt it, the Pod may still be running. Read its ID from the CLI error. Inspect that Pod before you retry. [CLI errors](../../../runpodctl/reference/output-and-errors.md)
+
 ```bash
-runpodctl pod create --name handoff-writer \
+# Run this block in a Bash script. A failed command stops the script.
+set -e
+POD=$(runpodctl pod create --name handoff-writer \
   --template-id runpod-torch-v280 --gpu-id "NVIDIA GeForce RTX 4090" \
   --data-center-ids EU-RO-1 \
-  --network-volume-id <vol-id> --volume-mount-path /workspace \
-  --ssh                                              # no --ports: nothing to serve
-
-runpodctl pod get <pod-id>                            # poll until it has a runtime
-# once the runtime is up, read ip / port / key from `ssh info` (JSON) into shell vars
-# (the SSH-over-TCP form from golden path 06):
-# Set POD_ID to the test Pod ID. Continue only after all four assignments succeed.
-SSH_INFO=$(runpodctl ssh info "$POD_ID") &&
-IP=$(jq -er '.ip | strings | select(length > 0)' <<< "$SSH_INFO") &&
-PORT=$(jq -er '.port | tonumber | select(. > 0 and . <= 65535)' <<< "$SSH_INFO") &&
+  --network-volume-id "${VOL_ID:?Set the new volume ID}" --volume-mount-path /workspace \
+  --ssh --wait)
+POD_ID=$(jq -er '.id | strings | select(length > 0)' <<< "$POD")
+SSH_INFO=$(jq -ec '.ssh | objects' <<< "$POD")
+IP=$(jq -er '.ip | strings | select(length > 0)' <<< "$SSH_INFO")
+PORT=$(jq -er '.port | tonumber | select(. == floor and . > 0 and . <= 65535)' <<< "$SSH_INFO")
 KEY=$(jq -er '.ssh_key.path | strings | select(length > 0)' <<< "$SSH_INFO")
 ssh -i "$KEY" -o StrictHostKeyChecking=accept-new -p "$PORT" root@"$IP" \
-  'echo "handoff ok" > /workspace/hello.txt && cat /workspace/hello.txt'   # verify BEFORE removing
+  'mountpoint -q /workspace && set -C && printf "%s\n" "handoff ok" > /workspace/hello.txt && test "$(cat /workspace/hello.txt)" = "handoff ok"'   # verify BEFORE removing
 
-runpodctl pod remove <pod-id>                         # volume (and the file) persist
+runpodctl pod delete "$POD_ID"                         # volume (and the file) persist
 ```
-Verified: the file was written and read back on the pod (48 bytes), and after
-`pod remove` the volume still listed — data persists independent of the pod.
+The reference run wrote and read the marker on the Pod. After
+`pod delete` the volume still listed — data persists independent of the pod.
 
 ### 3. Serverless endpoint attaches the SAME volume and reads at `/runpod-volume`
 Use the **Runpod SDK** for a code-first reader. Reference the existing volume **by id** with
@@ -90,25 +90,30 @@ Use the **Runpod SDK** for a code-first reader. Reference the existing volume **
 
 ```python
 # main.py
-import os
 import runpod
 
-app = runpod.App("handoff")
+app = runpod.App("handoff")  # choose an unused name for this run; use it in later commands
 
 vol = runpod.NetworkVolume("<vol-id>", create=False)    # attach EXISTING by id (or name)
 
 @app.queue(cpu="cpu3c-1-2", workers=(0, 1), datacenter="EU-RO-1",
            mounts={"/runpod-volume": vol})
 def read(path: str = "hello.txt") -> dict:              # input keys = parameter names
-    root = str(vol.path)                                 # /runpod-volume, not /workspace
-    p = os.path.join(root, path)
-    return {"exists": os.path.exists(p),
-            "content": open(p).read() if os.path.exists(p) else None,
-            "runpod_volume_listing": sorted(os.listdir(root))}
+    if path != "hello.txt":
+        raise ValueError("Only the handoff marker is available")
+    marker = vol.path / "hello.txt"
+    if not marker.exists():
+        return {"exists": False, "content": None}
+    if marker.is_symlink() or not marker.is_file():
+        raise ValueError("Expected a regular marker file")
+    with marker.open(encoding="utf-8") as stream:
+        content = stream.read(128)
+    return {"exists": True, "content": content}
+
 
 @runpod.local_entrypoint
 def main():
-    print(read.remote())
+    print(read.remote(path="hello.txt"))
 ```
 **Handler signature matters** — the worker calls the function as `read(**job_input)`, so
 the request's `input` keys must be parameter names. A plain `def read(input: dict)` fails with
@@ -128,10 +133,10 @@ curl -s https://api.runpod.ai/v2/<endpoint-id>/run -H "Authorization: Bearer $RU
   -H 'Content-Type: application/json' -d '{"input":{"path":"hello.txt"}}'   # then poll /status/<job-id>
 ```
 From Python: `runpod.Queue(app="handoff", name="read").remote(path="hello.txt")`.
-Verified result (2026-07-10) — the serverless worker read exactly what the pod wrote:
+The worker should return the marker from the Pod:
+
 ```json
-"output": { "exists": true, "content": "handoff via MCP+skills 2026-07-10\n",
-            "runpod_volume_listing": ["hello.txt"] }, "status": "COMPLETED"
+{"output": {"exists": true, "content": "handoff ok\n"}, "status": "COMPLETED"}
 ```
 
 > **Redeploy note:** with `runpod-flash`, warm workers kept the **old** artifact after a
@@ -159,14 +164,14 @@ from a broken worker — get the logs before assuming the worker is bad. This ru
 `runpodctl serverless logs <id> --source container` reads the same stream from a shell.
 
 ## Cost & cleanup
+Delete the app and volume only when both belong to this run and you have finished using their data.
+
 ```bash
-rp flash app delete handoff --yes                # SDK reader; or delete endpoints by id:
-runpodctl serverless delete <endpoint-id>        # (flash may create a new endpoint per
-runpodctl serverless delete <endpoint-id-2>      #  compute-type change — delete each)
-runpodctl network-volume delete <vol-id>         # pod must already be removed
+rp flash app delete "${APP_NAME:?Set the dedicated test app name}" --yes
+runpodctl network-volume delete "${VOL_ID:?Set the test volume ID}"         # pod must already be removed
 runpodctl serverless list && runpodctl pod list && runpodctl network-volume list   # confirm clean
 ```
-Pod cost guard: `runpodctl pod remove <pod-id>` when done. The reader
+Pod cost guard: `runpodctl pod delete "$POD_ID"` when done. The reader
 endpoint is scale-to-zero (`workers=(0,1)`), ~$0 idle.
 
 ## Real application (spec): LoRA fine-tune → serve the adapter

@@ -225,8 +225,27 @@ runpodctl model list                                  # list your models
 runpodctl model list --all                            # include models you don't own
 runpodctl model list --name "llama"                   # filter by name
 runpodctl model list --provider "meta"                # filter by provider
-runpodctl model add --name "my-model" --model-path ./model   # upload a local model directory
-runpodctl model remove --name "my-model" --owner <owner>     # remove a model
+```
+
+### Stage a local model for upload
+
+The v3.2.0 uploader includes hidden files and follows links to regular files. Run this example from the reviewed model directory. Set `MODEL_NAME` to the intended remote model name. Replace the example filenames with the regular files your model requires. For a model with subdirectories, preserve their relative layout in the fresh directory. [Tagged uploader](https://github.com/runpod/runpodctl/blob/v3.2.0/cmd/model/add_model_to_repo.go#L504-L548)
+
+```bash
+(
+  set -e
+  : "${MODEL_NAME:?Set the target model name}"
+  stage=$(mktemp -d)
+  trap 'rm -rf -- "$stage"' EXIT
+  for file in config.json model.safetensors; do
+    if [ ! -f "$file" ] || [ -L "$file" ]; then
+      echo "Expected a reviewed regular file: $file" >&2
+      exit 1
+    fi
+    cp "./$file" "$stage/$file"
+  done
+  runpodctl model add --name "$MODEL_NAME" --model-path "$stage"
+)
 ```
 
 `model add` runs a **multipart upload session** (built for large weights) — the live
@@ -237,15 +256,12 @@ private source). Run it before relying on exact syntax — it is authoritative.
 
 Builds with [runpod/runpodctl#405](https://github.com/runpod/runpodctl/pull/405) and
 [#406](https://github.com/runpod/runpodctl/pull/406) (unreleased) harden the upload:
-dotfile/secret entries under `--model-path` are skipped unless `--include-hidden`, a
+known credential files and Git metadata under `--model-path` are skipped unless `--include-hidden`, a
 symlink resolving outside the directory is refused before anything is created, and
 presigned URLs are redacted from error text — details and fixes:
 [command-reference.md](command-reference.md#upload-hardening-405-406).
 
-**Coming from a baked-in model?** The easiest migration is to stop `COPY`-ing weights
-into the image and instead `runpodctl model add --model-path <the same dir you used to
-COPY>`, then reference the uploaded model from the endpoint. This shrinks the image and
-lets you version the weights independently of the code.
+**Coming from a baked-in model?** Select the model artifacts from your Docker build context and use the staged upload above. Then reference the uploaded model from the endpoint. This shrinks the image and lets you version weights independently of the code.
 
 **vs a network volume:** a network volume is a raw filesystem you manage and is **pinned
 to one data center** (workers must run there); the Model Repository is managed, versioned,

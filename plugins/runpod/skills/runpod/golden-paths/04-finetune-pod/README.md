@@ -67,20 +67,20 @@ runpodctl network-volume create --name ft-train --size 30 --data-center-id EU-RO
 
 ### 2. Provision a training pod — GPU, PyTorch template, volume, SSH, cost guard
 No `--ports`: a training run serves nothing.
+If the wait times out or you interrupt it, the Pod may still be running. Read its ID from the CLI error. Inspect that Pod before you retry. [CLI errors](../../../runpodctl/reference/output-and-errors.md)
+
 ```bash
-runpodctl pod create --name ft-train \
+# Run this block in a Bash script. A failed command stops the script.
+set -e
+POD=$(runpodctl pod create --name ft-train \
   --template-id runpod-torch-v280 --gpu-id "NVIDIA GeForce RTX 4090" \
   --data-center-ids EU-RO-1 \
-  --network-volume-id <vol-id> --volume-mount-path /workspace \
-  --ssh
-
-runpodctl pod get <pod-id>                              # poll until it has a runtime
-# once the runtime is up, read ip / port / key from `ssh info` (JSON) into shell vars —
-# the SSH-over-TCP form golden paths 06/07 use. Every ssh/scp below uses "$IP"/"$PORT"/"$KEY":
-# Set POD_ID to the test Pod ID. Continue only after all four assignments succeed.
-SSH_INFO=$(runpodctl ssh info "$POD_ID") &&
-IP=$(jq -er '.ip | strings | select(length > 0)' <<< "$SSH_INFO") &&
-PORT=$(jq -er '.port | tonumber | select(. > 0 and . <= 65535)' <<< "$SSH_INFO") &&
+  --network-volume-id "${VOL_ID:?Set the new volume ID}" --volume-mount-path /workspace \
+  --ssh --wait)
+POD_ID=$(jq -er '.id | strings | select(length > 0)' <<< "$POD")
+SSH_INFO=$(jq -ec '.ssh | objects' <<< "$POD")
+IP=$(jq -er '.ip | strings | select(length > 0)' <<< "$SSH_INFO")
+PORT=$(jq -er '.port | tonumber | select(. == floor and . > 0 and . <= 65535)' <<< "$SSH_INFO")
 KEY=$(jq -er '.ssh_key.path | strings | select(length > 0)' <<< "$SSH_INFO")
 # → IP=213.173.108.151 PORT=17740 KEY=/Users/you/.runpod/ssh/RunPod-Key-Go
 ```
@@ -190,7 +190,7 @@ worker and generated text — proof the artifact is usable downstream.)
 Once the files are confirmed on the volume, remove the pod — you stop paying for
 the GPU immediately, and the adapter survives on the volume:
 ```bash
-runpodctl pod remove <pod-id>          # volume (with the adapter + model cache) persists
+runpodctl pod delete "$POD_ID"          # volume (with the adapter + model cache) persists
 runpodctl network-volume list          # confirm the volume is still listed
 ```
 
@@ -222,16 +222,15 @@ runpodctl network-volume list          # confirm the volume is still listed
 dataset/steps. Add `HF_TOKEN` for gated models; use **QLoRA** (axolotl
 `load_in_4bit: true`) when the base won't fit for full LoRA.
 **Doesn't change:** the shape — one volume, pod trains and writes the adapter to
-`/workspace/outputs`, then `pod remove` frees the GPU. To *serve* the result, hand
+`/workspace/outputs`, then `pod delete` frees the GPU. To *serve* the result, hand
 off to [08](../08-finetune-to-serverless/README.md) (same volume, read at `/runpod-volume`).
 
 ## Cost & cleanup
 ```bash
-runpodctl pod remove <pod-id>                 # already done above — frees the GPU
 runpodctl network-volume delete <vol-id>      # deletes the adapter + model cache
 runpodctl pod list && runpodctl network-volume list   # confirm clean
 ```
-Pod cost guard: `runpodctl pod remove <pod-id>` when done. Keep the
+Pod cost guard: `runpodctl pod delete "$POD_ID"` when done. Keep the
 volume only while you still need the adapter (e.g. until 08 has served it); it bills
 for stored GB.
 

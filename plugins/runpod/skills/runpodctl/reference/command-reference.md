@@ -151,12 +151,12 @@ behind.
 ## Models
 
 `model add` supports upload sessions, versioning, metadata, and private-source credentials.
-Concepts: [model-caching.md](model-caching.md); flags: `runpodctl model add --help`.
+For v3.2.0, [stage the reviewed files](model-caching.md#stage-a-local-model-for-upload) before you upload. This release includes hidden files and follows links to regular files. Check flags with `runpodctl model add --help`.
 
 ### Upload hardening (#405, #406)
 
 Applies to builds containing [runpod/runpodctl#405](https://github.com/runpod/runpodctl/pull/405)
-and [#406](https://github.com/runpod/runpodctl/pull/406), unreleased on top of v3.1.1.
+and [#406](https://github.com/runpod/runpodctl/pull/406), absent from the v3.2.0 release.
 
 **Sensitive entries are skipped.** The scan leaves `.git`, `.env`, `.env.*`, `.envrc`,
 `.git-credentials` and `.netrc` out of the upload wherever they sit under `--model-path`
@@ -182,12 +182,7 @@ symlinked directory that resolves *inside* the root is refused with `encountered
 is refused with a distinct `model-path contains unsupported file type: <path>`. All of these
 refusals are `cli_error` and pre-mutation, so nothing was created and there is nothing to
 clean up.
-The symlink refusal's fix hint: copy the real files in (`cp -rL <src> <dst>` or
-`rsync -rL <src>/ <dst>/`) and point `--model-path` at the copy, or point it at a Hugging
-Face snapshot directory (`models--<org>--<name>/snapshots/<rev>`), whose links into the
-same repository's `blobs/` stay allowed. Directories left by older
-`huggingface-cli download --local-dir` runs link into `~/.cache/huggingface` and are
-refused until copied.
+Review the target of each required link separately. Copy its approved regular files into the staging directory under their intended model filenames. This also works for Hugging Face snapshots whose weights link into a separate blob directory.
 
 **Errors are scrubbed.** The part and completion URLs of a multipart upload are presigned
 bearer credentials, and every upload error is redacted before it is printed — URLs reduced

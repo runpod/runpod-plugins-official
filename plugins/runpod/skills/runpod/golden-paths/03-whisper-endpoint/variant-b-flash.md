@@ -34,9 +34,12 @@ and cost notes live in the [folder README](README.md); the flash skill is at
 
 ## Walkthrough
 
-1. **Write the app — declare dependencies and GPU on the decorator.**
+1. Start a new file named `main.py` with the contents of [audio_input.py](../09-custom-serverless-dev-loop/template/audio_input.py). Flash dev sends the entry module to each worker. Keep the decoder and the queue function in that file. Download the sample on the client:
+   ```bash
+   curl -fsS -o gettysburg.wav https://raw.githubusercontent.com/runpod-workers/sample-inputs/cd21c32e5db4a3c2e323318266b15ecdbc5eb29a/audio/gettysburg.wav
+   ```
+   Append the following code to `main.py`:
    ```python
-   # main.py
    import runpod
 
    app = runpod.App("whisper")
@@ -47,30 +50,27 @@ and cost notes live in the [folder README](README.md); the flash skill is at
    @app.queue(
        gpu="AMPERE_16",                        # whisper base needs <2 GB; broad supply
        workers=(0, 3), idle_timeout=60,        # scale-to-zero
-       dependencies=["faster-whisper", "av<19",              # av 19 drops an arg faster-whisper passes
+       dependencies=["faster-whisper==1.2.1", "av==16.1.0",
                      "nvidia-cublas-cu12", "nvidia-cudnn-cu12"],  # CTranslate2 GPU libs
    )
-   def transcribe(audio_url: str = "", audio_base64: str = "") -> dict:
-       import base64, tempfile, urllib.request
+   def transcribe(audio_base64: str) -> dict:
        from faster_whisper import WhisperModel
 
+       samples = decode_clip(audio_base64)
        global _MODEL
        if _MODEL is None:                       # once per worker
            _MODEL = WhisperModel("base", device="cuda", compute_type="float16")
-
-       with tempfile.NamedTemporaryFile(suffix=".audio") as f:
-           if audio_url:
-               f.write(urllib.request.urlopen(audio_url).read())
-           else:
-               f.write(base64.b64decode(audio_base64))
-           f.flush()
-           segments, info = _MODEL.transcribe(f.name)
-           return {"text": "".join(s.text for s in segments).strip(), "language": info.language}
+       segments, info = _MODEL.transcribe(samples)
+       return {"text": "".join(s.text for s in segments).strip(), "language": info.language}
 
 
    @runpod.local_entrypoint
    def main():
-       out = transcribe.remote(audio_url="https://github.com/runpod-workers/sample-inputs/raw/main/audio/gettysburg.wav")
+       import base64
+       from pathlib import Path
+
+       clip = base64.b64encode(Path("gettysburg.wav").read_bytes()).decode("ascii")
+       out = transcribe.remote(audio_base64=clip)
        print(out)
        assert "four score" in out["text"].lower(), out
    ```
@@ -105,20 +105,24 @@ and cost notes live in the [folder README](README.md); the flash skill is at
 From Python:
 
 ```python
+import base64
+from pathlib import Path
 import runpod
 transcribe = runpod.Queue(app="whisper", name="transcribe")
-print(transcribe.remote(audio_url="https://github.com/runpod-workers/sample-inputs/raw/main/audio/gettysburg.wav"))
+clip = base64.b64encode(Path("gettysburg.wav").read_bytes()).decode("ascii")
+print(transcribe.remote(audio_base64=clip))
 ```
 
 Over the Runpod job API, the function's keyword arguments are the `input` object:
 
 ```bash
-curl -s https://api.runpod.ai/v2/<endpoint-id>/runsync \
-  -H "Authorization: Bearer $RUNPOD_API_KEY" -H "Content-Type: application/json" \
-  -d '{"input":{"audio_url":"https://github.com/runpod-workers/sample-inputs/raw/main/audio/gettysburg.wav"}}'
+set -o pipefail
+base64 < gettysburg.wav | tr -d '\r\n' | jq -Rs '{input:{audio_base64:.}}' |
+  curl --fail-with-body -sS "https://api.runpod.ai/v2/${EP:?Set the test endpoint ID}/runsync" \
+    -H "Authorization: Bearer $RUNPOD_API_KEY" -H "Content-Type: application/json" --data-binary @-
 ```
 
-Verified result (2026-10-16, dev session, cold):
+Historical result with the original URL input (2026-10-16, dev session, cold):
 ```
 {'language': 'en', 'text': 'Four score and seven years ago, our fathers brought forth on this continent a new nation, ...'}
 ```
@@ -128,15 +132,10 @@ waits up to 300 s; beyond that, `.spawn()` and `job.result(timeout=...)`.
 
 ## Variant-specific gotchas
 
-- **The `input` keys are the function's parameter names.** `transcribe(audio_url=...)` takes
-  `{"input": {"audio_url": ...}}`, the same plain contract as Variant A. (The `runpod-flash`
-  version used one `input_data: dict` parameter and needed `{"input":{"input_data":{...}}}`.)
-- **Arguments must be JSON-serializable** — pass a URL or base64, not bytes.
-- **Native CUDA libraries must be listed in `dependencies`** — or faster-whisper runs on CPU.
-- **Pin `av<19`.** PyAV 19 removed the `metadata_errors` argument that faster-whisper passes
-  to `av.open`, so an unpinned install fails with `open() got an unexpected keyword argument
-  'metadata_errors'`.
-- **10 MB payload limit** — pass a URL for large audio.
+- Use `{"input":{"audio_base64":"..."}}` for this custom app. The Hub worker in Variant A has a separate input schema.
+- The custom worker accepts self-contained WAV, FLAC, MP3, and Ogg files up to 6 MiB and five minutes. Base64 increases the request size.
+- The worker decodes the clip in memory. A job cannot select a download URL.
+- Include the native CUDA libraries in `dependencies` for GPU inference.
 - **The artifact is ~1.05 GB of the 1,500 MB cap**, mostly the cuDNN and cuBLAS wheels. Adding
   another large package can push it over; check with `--build-only`.
 
