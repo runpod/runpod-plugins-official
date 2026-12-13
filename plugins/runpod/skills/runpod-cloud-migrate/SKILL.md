@@ -72,7 +72,8 @@ The scanner reads local files. Its reports contain locations and classifications
 Then, from the root of the user's repo:
 
 ```bash
-python3 "$SCAN" . --max-examples 0   # counts by platform and kind
+python3 "$SCAN" .          # summary with sample file locations
+python3 "$SCAN" . --json   # all matching locations
 ```
 
 It reads files only: no network, no credentials, no edits. Hits are grouped by kind (`sdk`,

@@ -30,6 +30,8 @@ pip install "runpod>=2.0.0"                   # Runpod SDK + rp CLI — deploy y
 npx @runpod/mcp-server@5.1.0 add             # hosted MCP server — guided setup, OAuth (optional)
 ```
 
+For Linux without Homebrew, follow the [Runpod CLI installation guide](https://docs.runpod.io/runpodctl/overview#install-runpod-cli-locally).
+
 Then authenticate — one API key covers everything (from
 [the console](https://runpod.io/console/user/settings)):
 

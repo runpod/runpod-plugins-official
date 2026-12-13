@@ -98,7 +98,7 @@ The first log lines prove which settings took effect: vLLM prints `non-default a
 
 ## Step 7: verify with a real client
 
-Get the HTTPS URL from the deployed resource. Check the host and resource ID before sending a key. Use the Runpod account key only for the Runpod endpoint gateway. For a Pod proxy or local Pod connection, select the Pod’s `VLLM_API_KEY`. The client checks the URL and refuses redirects.
+Get the HTTPS URL from the deployed resource. Check the host and resource ID before sending a key. Use the Runpod account key only for the Runpod endpoint gateway. For a Pod proxy or local Pod connection, select the Pod's `VLLM_API_KEY`. The client checks the URL and refuses redirects.
 
 ```bash
 pip install openai

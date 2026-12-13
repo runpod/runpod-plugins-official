@@ -95,10 +95,10 @@ VS Code Remote-SSH needs (not the proxied `…@ssh.runpod.io` basic-SSH form). I
 key path to use (`ssh_key.path`); agents should use that exact path.
 
 ### 4. Verify it's actually interactive (not just "Running")
-Set `IP`, `PORT` and `KEY` from the current Pod’s `ssh info` response.
+Set `POD_ID` to the selected Pod ID. Set `IP`, `PORT` and `KEY` from the current Pod's `ssh info` response.
 ```bash
 ssh -i "$KEY" \
-    -o StrictHostKeyChecking=accept-new \
+    -o "HostKeyAlias=runpod-${POD_ID:?Set the target Pod ID}" -o StrictHostKeyChecking=accept-new \
     -p "$PORT" root@"$IP" \
     'hostname; nvidia-smi -L; python3 --version; \
      python3 -c "import torch; print(torch.__version__, torch.cuda.is_available())"; \
@@ -139,6 +139,8 @@ Remote-SSH: Connect to Host → `runpod-devbox` → Open Folder → `/workspace`
 Host runpod-devbox
     HostName 213.173.108.151          # from `ssh info` .ip
     User root
+    HostKeyAlias runpod-<pod-id>
+    StrictHostKeyChecking accept-new
     Port 17740                        # from `ssh info` .port — RE-READ after every stop/start
     IdentityFile ~/.runpod/ssh/RunPod-Key-Go   # from `ssh info` .ssh_key.path
 ```

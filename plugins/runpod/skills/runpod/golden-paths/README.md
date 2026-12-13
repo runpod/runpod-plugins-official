@@ -1,6 +1,6 @@
 # Golden paths
 
-Each golden path shows how to complete one task with Runpod. Use its sequence, prerequisites and checks as a reference. Select the commands that fit the user’s request. Check the target account, resource IDs, exposed ports and credential destination before execution.
+Each golden path shows how to complete one task with Runpod. Use its sequence, prerequisites and checks as a reference. Select the commands that fit the user's request. Check the target account, resource IDs, exposed ports and credential destination before execution.
 
 These are agent-facing scenarios, not marketing demos. An agent — not a human
 clicking the Console — must be able to complete them. Most paths were run live on a real

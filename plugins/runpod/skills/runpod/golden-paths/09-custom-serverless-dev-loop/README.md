@@ -78,7 +78,7 @@ A trimmed, whisper-flavored version of the base repo. Four files:
 | [`Dockerfile`](template/Dockerfile) | `ARG BASE_IMAGE` defaulting to the exact image behind `runpod-torch-v280` (`runpod/pytorch:1.0.2-cu1281-torch280-ubuntu2404`) so torch/CUDA already match hosts; installs the deps, copies the two scripts. |
 | [`requirements.txt`](template/requirements.txt) | `runpod` + `faster-whisper` (torch comes from the base image — don't reinstall it). The Dockerfile installs them in **two steps** — see the cryptography gotcha below. |
 
-The example runs Jupyter as root inside the Pod. It binds to loopback and keeps Jupyter authentication enabled. For notebook access, forward local port 8888 through the Pod’s SSH connection. Retrieve the login token inside that session with `jupyter server list`. Keep the token out of shared output.
+The example runs Jupyter as root inside the Pod. It binds to loopback and keeps Jupyter authentication enabled. For notebook access, forward local port 8888 through the Pod's SSH connection. Retrieve the login token inside that session with `jupyter server list`. Keep the token out of shared output.
 
 ## Walkthrough — the repeatable loop
 
@@ -111,14 +111,14 @@ SSH in, drop the template into `/app`, and run the pod-mode self-test until it
 transcribes. This is the fast inner loop — **no image rebuild per change**:
 ```bash
 # copy the template files up to /app on the pod (scp uses -P for the port, ssh uses -p):
-ssh -i "$KEY" -o StrictHostKeyChecking=accept-new -p "$PORT" root@"$IP" 'mkdir -p /app'
-scp -i "$KEY" -o StrictHostKeyChecking=accept-new -P "$PORT" \
+ssh -i "$KEY" -o "HostKeyAlias=runpod-${POD_ID:?Set the target Pod ID}" -o StrictHostKeyChecking=accept-new -p "$PORT" root@"$IP" 'mkdir -p /app'
+scp -i "$KEY" -o "HostKeyAlias=runpod-${POD_ID:?Set the target Pod ID}" -o StrictHostKeyChecking=accept-new -P "$PORT" \
   template/handler.py template/audio_input.py template/start.sh template/Dockerfile template/requirements.txt \
   root@"$IP":/app/
 
 # then install deps + run the pod-mode self-test over SSH (no image rebuild per change):
 # faster-whisper installs clean; runpod needs two extra pip flags on this base (see below)
-ssh -i "$KEY" -o StrictHostKeyChecking=accept-new -p "$PORT" root@"$IP" 'cd /app && \
+ssh -i "$KEY" -o "HostKeyAlias=runpod-${POD_ID:?Set the target Pod ID}" -o StrictHostKeyChecking=accept-new -p "$PORT" root@"$IP" 'cd /app && \
   pip install --break-system-packages faster-whisper==1.2.1 av==16.1.0 && \
   pip install --break-system-packages --ignore-installed cryptography runpod==2.5.0 && \
   python3 handler.py'         # MODE_TO_RUN defaults to "pod" → runs once on the JFK sample

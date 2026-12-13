@@ -56,7 +56,7 @@ to prepare the files.
 
 ## Golden paths — check these first
 
-Use a golden path to plan the sequence and checks. Adapt its commands to the user’s account, workload and access requirements.
+See the [router guidance](skills/runpod/SKILL.md#runpod-router) before using a worked example.
 [`skills/runpod/golden-paths/`](skills/runpod/golden-paths/README.md) holds worked,
 end-to-end reference tasks — Ollama and ComfyUI on pods, a Whisper endpoint,
 fine-tune → serve, network-volume handoffs, autoscaling, streaming, webhooks,

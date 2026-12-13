@@ -12,7 +12,8 @@ Usage:
       [--wait-for-ready 1800] [--skip-tools] [--thinking-switch] [--vision] [--json out.json]
 
 The key can come from the environment instead of argv (so it stays out of `ps`):
-  --api-key-env RUNPOD_API_KEY   (or VLLM_API_KEY for a Pod); RUNPOD_API_KEY is the default.
+  Gateway URLs default to RUNPOD_API_KEY. Pod and loopback URLs require
+  --api-key-env VLLM_API_KEY and a separate Pod key. --api-key is for gateways only.
 
 Checks: the server lists the model, a chat completion returns text, a streamed completion
 returns chunks (time to first token), a tool call names the right function, and optionally
@@ -94,9 +95,9 @@ def main():
     global ARGS
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--base-url", required=True, help="OpenAI base URL, ending in /v1")
-    ap.add_argument("--api-key", help="API key; prefer --api-key-env so the key is not in argv")
+    ap.add_argument("--api-key", help="gateway API key only; prefer --api-key-env to keep it out of argv")
     ap.add_argument("--api-key-env", default="RUNPOD_API_KEY",
-                    help="environment variable to read the key from when --api-key is not given")
+                    help="gateway key variable (default: RUNPOD_API_KEY); Pod and loopback URLs require VLLM_API_KEY")
     ap.add_argument("--model", required=True, help="served model id (GET /v1/models)")
     ap.add_argument("--wait-for-ready", type=int, default=0,
                     help="seconds to keep polling /models through a cold start (default: fail fast)")

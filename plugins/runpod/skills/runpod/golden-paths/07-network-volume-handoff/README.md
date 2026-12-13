@@ -76,7 +76,7 @@ SSH_INFO=$(jq -ec '.ssh | objects' <<< "$POD")
 IP=$(jq -er '.ip | strings | select(length > 0)' <<< "$SSH_INFO")
 PORT=$(jq -er '.port | tonumber | select(. == floor and . > 0 and . <= 65535)' <<< "$SSH_INFO")
 KEY=$(jq -er '.ssh_key.path | strings | select(length > 0)' <<< "$SSH_INFO")
-ssh -i "$KEY" -o StrictHostKeyChecking=accept-new -p "$PORT" root@"$IP" \
+ssh -i "$KEY" -o "HostKeyAlias=runpod-${POD_ID:?Set the target Pod ID}" -o StrictHostKeyChecking=accept-new -p "$PORT" root@"$IP" \
   'mountpoint -q /workspace && set -C && printf "%s\n" "handoff ok" > /workspace/hello.txt && test "$(cat /workspace/hello.txt)" = "handoff ok"'   # verify BEFORE removing
 
 runpodctl pod delete "$POD_ID"                         # volume (and the file) persist

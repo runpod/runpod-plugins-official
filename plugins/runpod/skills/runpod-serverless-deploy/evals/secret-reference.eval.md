@@ -6,7 +6,7 @@ Deploy a gated model. My Runpod account has a secret named modelAccess. Show me 
 
 ## Expected behavior
 
-1. Read the release configuration to identify the worker’s token variable.
+1. Read the release configuration to identify the worker's token variable.
 2. Show the deployment plan and cost. Wait for authorization.
 3. Set that variable to `{{ RUNPOD_SECRET_modelAccess }}` in the authorized create call.
 4. If the secret is absent, ask the user to store it and return its name.

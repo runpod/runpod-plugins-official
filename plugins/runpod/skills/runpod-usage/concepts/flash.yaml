@@ -234,7 +234,7 @@ rules:
       - { source: live-probe, ref: "gpu=[\"NVIDIA GeForce RTX 4090\", \"NVIDIA L4\", \"NVIDIA RTX A5000\"] stored gpuIds ADA_24,AMPERE_24,-NVIDIA GeForce RTX 3090,-NVIDIA RTX PRO 6000 Blackwell Server Edition MIG 1g.24gb; four parallel jobs all reported NVIDIA GeForce RTX 4090", seen: "2026-10-16" }
       - { source: live-probe, ref: "GET https://api.runpod.io/v2/catalog/gpus lists NVIDIA RTX PRO 6000 Blackwell Server Edition MIG 1g.24gb with pool AMPERE_24", seen: "2026-10-16" }
 
-  - id: flash.worker-api-key-every-endpoint
+  - id: flash.dev-worker-api-key
     statement: >
       In SDK v2.5.0, Flash dev adds the client API key to the dev endpoint
       template when available. A template reader or dev worker can access it.

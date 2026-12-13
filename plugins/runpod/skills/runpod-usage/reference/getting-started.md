@@ -10,7 +10,7 @@ for the lane you're about to use, then follow the development loop.
 
 ## Check the CLI version
 
-Check the installed CLI and the project’s version pin. Use a compatible install for the whole task. If a required feature is missing, select a reviewed release before loading credentials. Use `runpodctl version` to verify the infra CLI and `pip show runpod` for the SDK.
+Check the installed CLI and the project's version pin. Use a compatible install for the whole task. If a required feature is missing, select a reviewed release before loading credentials. Use `runpodctl version` to verify the infra CLI and `pip show runpod` for the SDK.
 
 The MCP needs no step: the hosted server is always current.
 
@@ -110,8 +110,13 @@ keys at boot, so one added after the pod is running won't work until a restart.
     `runpodctl ssh add-key --key-file ~/.ssh/id_ed25519.pub` (or `--key "ssh-ed25519 …"`).
 - Get connection details for a specific pod: `runpodctl ssh info <pod-id>` (prints
   the ssh command + key path; does not connect).
-- For unattended SSH, use the host and port from the current Pod. The first connection records the host key. Later connections reject a changed key. Verify a change before updating the saved key.
-  `ssh -o StrictHostKeyChecking=accept-new -p <port> root@<host> 'cmd'`.
+- Set `POD_ID` from the selected Pod. Set `IP`, `PORT`, and `KEY` from its SSH details. Pin the host key under the Pod ID so two Pods can reuse an address without sharing a pin.
+
+  ```bash
+  ssh -i "$KEY" -o "HostKeyAlias=runpod-${POD_ID:?Set the target Pod ID}" -o StrictHostKeyChecking=accept-new -p "$PORT" root@"$IP" 'hostname'
+  ```
+
+  OpenSSH saves the first key in your known-hosts file. A changed key for the same Pod stops the connection. The API provides the address, not the host fingerprint. After a known container replacement, compare the new fingerprint through a trusted independent channel, such as the Pod's authenticated web terminal (`ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` for an Ed25519 key). Only after verification, remove the old alias with `ssh-keygen -R "runpod-$POD_ID"` and reconnect. If you cannot verify the change, stop.
 
 Serverless endpoints need no SSH.
 

@@ -354,7 +354,7 @@ returns `/runpod-volume` contents plus `RUNPOD_DC_ID`/`RUNPOD_VOLUME_ID`) was **
 public** so this doc references a real, pullable tag; it costs nothing.
 
 ## Companion tool: resumable transfers
-Use the first-party CLI for resumable uploads. Run the command once per target volume with the volume’s ID. [Resumable volume transfers](../../../runpod-companion-clis/reference/aws.md#resumable-volume-transfers)
+Use the first-party CLI for resumable uploads. Run the command once per target volume with the volume's ID. [Resumable volume transfers](../../../runpod-companion-clis/reference/aws.md#resumable-volume-transfers)
 
 ```bash
 runpodctl network-volume upload <volume-id> ./model-artifacts

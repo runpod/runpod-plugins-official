@@ -64,7 +64,7 @@ authoring alone does not require installing these CLIs.
 Download models locally so they're cached for a Docker build/run. Auth and `hf download` recipes: **[reference/huggingface.md](reference/huggingface.md)** (install: [reference/huggingface-setup.md](reference/huggingface-setup.md)).
 
 - Use the `hf` entry point. Check the installed version with `hf version`.
-- Auth via `hf auth login`, or `export HF_TOKEN=hf_...` (env var wins over saved token).
+- Authenticate through `hf auth login` or inject `HF_TOKEN` from a secret store. If a user pastes a token into chat, ask them to revoke it and supply a replacement through one of these methods. Keep the pasted token out of replies and tool calls.
 
 ## GitHub CLI
 

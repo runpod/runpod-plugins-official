@@ -275,9 +275,34 @@ over an authenticated Runpod channel, which is separate and unstarted work.
 pre-compress the source. **Agent flow (one side sends, the other receives):**
 
 1. Start `send <path>` on the sender. It emits a fresh one-time code on the first line and waits for the receiver.
-2. Pass the code privately to the receiver. In automation, route the sender’s output to a private pipe and read the first line inside the process. Keep the code out of chat, shell traces and logs. If the agent cannot connect the two processes privately, use the receiving terminal or an authenticated SSH file transfer.
+2. Pass the code privately to the receiver. In automation, route the sender's output to a private pipe and read the first line inside the process. Keep the code out of chat, shell traces and logs. If the agent cannot connect the two processes privately, use the receiving terminal or an authenticated SSH file transfer.
 3. Run `receive <code>` on the intended receiver. The CLI requires the code as a positional argument. Use a trusted host.
 4. Check that both processes exit with status 0. Start a new transfer after a failure.
+
+On a Linux sender with Bash and GNU `timeout`, this example transfers `model.bin` into a new private directory on the Pod. Set the SSH variables from the selected Pod, as in the [SSH setup guide](../../runpod-usage/reference/getting-started.md). Both hosts need `runpodctl`, `sha256sum`, and `timeout`. Run the receiver on a trusted Pod because the CLI receives the code in its argument list.
+
+```bash
+set +x
+set -euo pipefail
+digest=$(sha256sum model.bin)
+timeout 10m runpodctl send ./model.bin 2>/dev/null | {
+    IFS= read -r code
+    test -n "$code"
+    printf '%s\n' "$code" "$digest" | ssh -T -o BatchMode=yes -i "$KEY" \
+        -o "HostKeyAlias=runpod-${POD_ID:?Set the target Pod ID}" -o StrictHostKeyChecking=accept-new \
+        -p "$PORT" root@"$IP" 'set -e
+            IFS= read -r code
+            IFS= read -r digest
+            dest=$(mktemp -d)
+            cd "$dest"
+            timeout 10m runpodctl receive "$code" </dev/null >/dev/null 2>&1
+            test "$(sha256sum model.bin)" = "$digest"
+            pwd'
+    cat >/dev/null   # drain any remaining sender output privately
+}
+```
+
+The receiver prints the destination directory after the file passes the digest check. Check the exit status of the entire pipeline before using that directory.
 
 ### Network volume upload and download (v3.1.0+)
 
