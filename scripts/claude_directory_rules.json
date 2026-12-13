@@ -1,0 +1,45 @@
+{
+  "strip_frontmatter_keys": ["allowed-tools"],
+  "files": [
+    {
+      "path": "skills/runpod/golden-paths/11-public-endpoints/README.md",
+      "drop_lines": [
+        "^\\| \\*\\*Image\\*\\* \\|",
+        "^\\| \\*\\*Video\\*\\* \\|",
+        "^\\| \\*\\*Audio \\(TTS\\)\\*\\* \\|",
+        "^6\\. \\*\\*Output URLs expire after 7 days\\.\\*\\*",
+        "^   `video_url` / `audio_url` that expire"
+      ],
+      "replace": [
+        { "find": "(Flux, WAN, Qwen3, TTS, …)", "with": "(Qwen3, Granite, …)" },
+        {
+          "find": "fraction of a cent) or a small **Flux Schnell** image (512×512 ≈ $0.0006). This path was",
+          "with": "fraction of a cent). This path was"
+        },
+        {
+          "find": "### 3. For slow generations (video, big images), go async",
+          "with": "### 3. For slow generations, go async"
+        },
+        { "find": "https://api.runpod.ai/v2/wan-2-5/", "with": "https://api.runpod.ai/v2/qwen3-32b-awq/" },
+        { "find": "~60 s window (video, large images).", "with": "~60 s window." },
+        {
+          "find": "7. **Model set is fixed and slugs are exact.**",
+          "with": "6. **Model set is fixed and slugs are exact.**"
+        },
+        {
+          "find": "(e.g. `qwen3-32b-awq`, `black-forest-labs-flux-1-schnell`)",
+          "with": "(e.g. `qwen3-32b-awq`)"
+        }
+      ]
+    },
+    {
+      "path": "skills/runpod-usage/concepts/public-endpoint.yaml",
+      "replace": [
+        {
+          "find": "Output URLs (`image_url`, `video_url` and `audio_url`) expire after 7",
+          "with": "Output URLs expire after 7"
+        }
+      ]
+    }
+  ]
+}
