@@ -77,20 +77,21 @@ runpodctl network-volume create --name ft-loop --size 30 --data-center-id <dc>
 ```
 
 ## 2. Train on a pod (axolotl → adapter on the volume)
+If the wait times out or you interrupt it, the Pod may still be running. Read its ID from the CLI error. Inspect that Pod before you retry. [CLI errors](../../../runpodctl/reference/output-and-errors.md)
+
 ```bash
-runpodctl pod create --name ft-train \
+# Run this block in a Bash script. A failed command stops the script.
+set -e
+POD=$(runpodctl pod create --name ft-train \
   --template-id runpod-torch-v280 --gpu-id "NVIDIA GeForce RTX 4090" \
-  --data-center-ids <dc> \
-  --network-volume-id <vol-id> --volume-mount-path /workspace \
-  --ssh                                                      # no --ports: training serves nothing
-```
-Poll until the runtime is up, then read ip / port / key from `ssh info` into shell vars — the
-SSH-over-TCP form from golden path [07](../07-network-volume-handoff/README.md)/[06](../06-dev-pod/README.md).
-Every `ssh` below uses `"$IP"`/`"$PORT"`/`"$KEY"`:
-```bash
-runpodctl pod get <pod-id>                             # poll until it has a runtime
-eval "$(runpodctl ssh info <pod-id> | python3 -c \
-  'import sys,json; d=json.load(sys.stdin); print(f"IP={d[\"ip\"]} PORT={d[\"port\"]} KEY={d[\"ssh_key\"][\"path\"]}")')"
+  --data-center-ids "${DC:?Set the volume data center}" \
+  --network-volume-id "${VOL_ID:?Set the new volume ID}" --volume-mount-path /workspace \
+  --ssh --wait)
+POD_ID=$(jq -er '.id | strings | select(length > 0)' <<< "$POD")
+SSH_INFO=$(jq -ec '.ssh | objects' <<< "$POD")
+IP=$(jq -er '.ip | strings | select(length > 0)' <<< "$SSH_INFO")
+PORT=$(jq -er '.port | tonumber | select(. == floor and . > 0 and . <= 65535)' <<< "$SSH_INFO")
+KEY=$(jq -er '.ssh_key.path | strings | select(length > 0)' <<< "$SSH_INFO")
 ```
 Two options for the training run itself:
 
@@ -125,9 +126,9 @@ For a real (longer) run, don't paste it interactively — **write it to `/worksp
 launch it **detached** so it survives SSH disconnect, and poll the log (same pattern as golden
 path [04](../04-finetune-pod/README.md)):
 ```bash
-ssh -i "$KEY" -o StrictHostKeyChecking=no -p "$PORT" root@"$IP" \
+ssh -i "$KEY" -o "HostKeyAlias=runpod-${POD_ID:?Set the target Pod ID}" -o StrictHostKeyChecking=accept-new -p "$PORT" root@"$IP" \
   'export HF_HOME=/workspace/hf-cache; pip install --break-system-packages -q peft datasets'
-ssh -i "$KEY" -o StrictHostKeyChecking=no -p "$PORT" root@"$IP" 'cat > /workspace/train.py' <<'PY'
+ssh -i "$KEY" -o "HostKeyAlias=runpod-${POD_ID:?Set the target Pod ID}" -o StrictHostKeyChecking=accept-new -p "$PORT" root@"$IP" 'cat > /workspace/train.py' <<'PY'
 import torch
 from datasets import load_dataset
 from transformers import (AutoModelForCausalLM, AutoTokenizer, TrainingArguments,
@@ -146,10 +147,10 @@ Trainer(model=m, args=TrainingArguments(output_dir=OUT, max_steps=20, per_device
     data_collator=DataCollatorForLanguageModeling(tok, mlm=False)).train()
 m.save_pretrained(OUT); tok.save_pretrained(OUT); print("TRAIN_DONE")
 PY
-ssh -i "$KEY" -o StrictHostKeyChecking=no -p "$PORT" root@"$IP" \
+ssh -i "$KEY" -o "HostKeyAlias=runpod-${POD_ID:?Set the target Pod ID}" -o StrictHostKeyChecking=accept-new -p "$PORT" root@"$IP" \
   'export HF_HOME=/workspace/hf-cache; \
    setsid bash -c "python3 /workspace/train.py" > /workspace/train.log 2>&1 </dev/null & echo LAUNCHED'
-ssh -i "$KEY" -o StrictHostKeyChecking=no -p "$PORT" root@"$IP" 'tail -n 30 /workspace/train.log'
+ssh -i "$KEY" -o "HostKeyAlias=runpod-${POD_ID:?Set the target Pod ID}" -o StrictHostKeyChecking=accept-new -p "$PORT" root@"$IP" 'tail -n 30 /workspace/train.log'
 ```
 
 **Option B — axolotl (richer config-driven flow, for scaling).** Heavier install; pin the
@@ -164,7 +165,7 @@ Success = the log ends with a "training complete / saving model" line and the ad
 exist: `ls /workspace/outputs/lora-out` shows `adapter_config.json` + `adapter_model.safetensors`.
 Then free the GPU — the volume keeps the adapter:
 ```bash
-runpodctl pod remove <pod-id>
+runpodctl pod delete "$POD_ID"
 ```
 > Training is a **batch job**, not a server: monitor by tailing the log, not by polling a URL
 > (golden path [04](../04-finetune-pod/README.md)). Launch it detached (`setsid … </dev/null &`) for a
@@ -193,7 +194,7 @@ module-level constants:
 # main.py
 import runpod
 
-app = runpod.App("ft-serve")
+app = runpod.App("ft-serve")  # choose an unused name for this run; use it in later commands
 
 vol = runpod.NetworkVolume("<vol-id>", create=False)        # the SAME volume, by id
 BASE = "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
@@ -259,12 +260,13 @@ parameters, non-empty input. For high-throughput serving, swap the transformers 
 (load the base once, hot-swap adapters) — same volume handoff.
 
 ## Cost & cleanup
+Delete the app and volume only when both belong to this run and you have finished using their data.
+
 ```bash
-rp flash app delete ft-serve --yes            # SDK serve step; or delete the endpoint by id:
-runpodctl serverless delete <endpoint-id>     # (undeploy+redeploy for fresh workers if a code change is stuck — see 07)
-runpodctl network-volume delete <vol-id>      # pod already removed; deletes the adapter + cache
+rp flash app delete "${APP_NAME:?Set the dedicated test app name}" --yes
+runpodctl network-volume delete "${VOL_ID:?Set the test volume ID}"      # pod already removed; deletes the adapter + cache
 ```
-Pod cost guard: `runpodctl pod remove <pod-id>` when done. Endpoint is
+Pod cost guard: `runpodctl pod delete "$POD_ID"` when done. Endpoint is
 scale-to-zero (`workers=(0,1)`), ~$0 idle. Keep the volume only while iterating.
 
 ## Gotchas this path inherits

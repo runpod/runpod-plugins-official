@@ -11,6 +11,7 @@ ENV PYTHONUNBUFFERED=1
 # openssh-server so the pod is reachable — the base image doesn't include it.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends openssh-server \
+    && rm -f /etc/ssh/ssh_host_*_key /etc/ssh/ssh_host_*_key.pub \
     && rm -rf /var/lib/apt/lists/*
 
 COPY start.sh /start.sh

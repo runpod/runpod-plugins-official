@@ -3,7 +3,7 @@ name: runpod-migrate
 description: >-
   Migrate a codebase from the Runpod GraphQL API or REST v1 to REST v2 — inventory
   which parts use which API version, rewrite the call sites, flag breaking changes,
-  and verify. Use when someone asks to move to v2, asks what v2 would change, or
+  and verify. The inventory script searches local files and can write a local report. API calls in test fixtures are sample source text. Use when someone asks to move to v2, asks what v2 would change, or
   asks which Runpod API their code is on. For managing infrastructure rather than
   migrating code, use runpod-mcp or runpodctl; to move a workload to Runpod from another
   cloud or platform, use runpod-cloud-migrate.
@@ -64,29 +64,22 @@ so you do not touch it.
 
 ### 1. Inventory — never migrate what you have not counted
 
-The scanner ships **beside this file**, in the installed skill directory — not in the
-user's repo. Resolve its path first; your working directory is their project:
+Resolve the scanner from the installed copy of this skill. Replace the directory placeholder with the directory that contains this `SKILL.md`.
 
 ```bash
-# 1. Claude Code plugin installs expose the plugin root:
-SCAN="$CLAUDE_PLUGIN_ROOT/skills/runpod-migrate/scripts/rp_api_inventory.py"
-# 2. Otherwise substitute the directory you loaded this SKILL.md from — you know it:
-[ -f "$SCAN" ] || SCAN="<directory containing this SKILL.md>/scripts/rp_api_inventory.py"
-# 3. Last resort, search the usual install roots:
-[ -f "$SCAN" ] || SCAN=$(find ~/.claude ~/.agents ~/.codex ~/.config -name rp_api_inventory.py 2>/dev/null | head -1)
-python3 "$SCAN" --help >/dev/null || echo "scanner not found — resolve it before continuing"
+SCAN="<directory containing this SKILL.md>/scripts/rp_api_inventory.py"
 ```
+
+The scanner reads local files. Its reports contain locations and classifications. Open a reported location locally if you need the source. Check file paths before sharing a report.
 
 Then, from the root of the user's repo:
 
 ```bash
-python3 "$SCAN" . > runpod-api-inventory.md
-python3 "$SCAN" . --json > runpod-api-inventory.json   # if you want to drive edits from it
-python3 "$SCAN" . --scope rest                          # REST-only migrations
+report_dir=$(mktemp -d)
+python3 "$SCAN" . > "$report_dir/runpod-api-inventory.md"
 ```
 
-`runpod-api-inventory.md` lands in the user's repo — mention it, and remove it or
-gitignore it before you hand the migration back.
+Use `--json` for structured output or `--scope rest` for a REST-only inventory. Keep either report in the private directory.
 
 Stdlib-only Python, no install. It reports every call site bucketed by generation —
 GraphQL, REST v1, v1/GraphQL **field names**, REST v2 **already**, serverless job API,

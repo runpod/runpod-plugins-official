@@ -202,6 +202,7 @@ jobs:
 ```python
 # After: main.py, run with `rp flash dev main.py --once`
 import subprocess
+import sys
 import runpod
 from runpod import App, NetworkVolume
 
@@ -210,12 +211,14 @@ artifacts = NetworkVolume("pipeline-artifacts", size=100)
 
 @app.task(gpu="A100", image="my-org/trainer:v1", mounts={"/artifacts": artifacts})
 def train():
-    subprocess.run(["python", "train.py", "--out", str(artifacts.path / "model")], check=True)
+    subprocess.run([sys.executable, "train.py", "--out", str(artifacts.path / "model")], check=True)
     return "model"
 
 @app.task(gpu="A100", image="my-org/trainer:v1", mounts={"/artifacts": artifacts})
 def evaluate(model_dir: str):
-    subprocess.run(["python", "evaluate.py", "--model", str(artifacts.path / model_dir)], check=True)
+    if model_dir != "model":
+        raise ValueError("Expected the model produced by the training task")
+    subprocess.run([sys.executable, "evaluate.py", "--model", str(artifacts.path / model_dir)], check=True)
 
 @runpod.local_entrypoint
 def main():

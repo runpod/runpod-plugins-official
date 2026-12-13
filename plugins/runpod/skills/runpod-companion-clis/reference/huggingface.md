@@ -8,7 +8,7 @@ The HuggingFace CLI (`hf`) is used to download models from the Hub to your local
 
 > **Not installed?** One-time install lives in [`huggingface-setup.md`](huggingface-setup.md) — skip if `hf version` already works.
 >
-> Use the standalone `hf` CLI, **not** `pip install huggingface_hub` (that's the older `huggingface-cli`, different syntax).
+> Use the `hf` entry point. Check the installed version with `hf version`.
 
 ## Credentials
 

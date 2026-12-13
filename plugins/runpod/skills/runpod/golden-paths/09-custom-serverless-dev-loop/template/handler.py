@@ -17,10 +17,11 @@ prove with `python handler.py` on the pod is what the serverless worker will do.
 import os
 import base64
 import asyncio
-import tempfile
 import urllib.request
 
 import runpod
+
+from audio_input import MAX_AUDIO_BYTES, decode_clip
 
 MODE_TO_RUN = os.getenv("MODE_TO_RUN", "pod")
 MODEL_SIZE = os.getenv("WHISPER_MODEL", "base")  # tiny|base|small|medium|large-v3
@@ -52,26 +53,15 @@ _MODEL = WhisperModel(
 print("------- MODEL READY -------")
 
 
-def _resolve_audio(inp: dict) -> str:
-    """Accept audio as a URL or base64 blob; write it to a temp file to transcribe."""
-    if inp.get("audio_url"):
-        fd, path = tempfile.mkstemp(suffix=".audio")
-        os.close(fd)
-        urllib.request.urlretrieve(inp["audio_url"], path)
-        return path
-    if inp.get("audio_base64"):
-        fd, path = tempfile.mkstemp(suffix=".audio")
-        with os.fdopen(fd, "wb") as f:
-            f.write(base64.b64decode(inp["audio_base64"]))
-        return path
-    raise ValueError("input must include 'audio_url' or 'audio_base64'")
-
-
 async def handler(event):
-    """The one function both modes call. event = {'input': {...}}."""
-    inp = event.get("input", {}) or {}
-    audio_path = _resolve_audio(inp)
-    segments, info = _MODEL.transcribe(audio_path, language=inp.get("language"))
+    """Transcribe a bounded clip supplied by the job caller."""
+    inp = event.get("input")
+    if not isinstance(inp, dict):
+        raise ValueError("input must be an object with audio_base64")
+    if "audio_url" in inp:
+        raise ValueError("send the clip as audio_base64")
+    samples = decode_clip(inp.get("audio_base64"))
+    segments, info = _MODEL.transcribe(samples, language=inp.get("language"))
     text = "".join(seg.text for seg in segments).strip()
     return {"text": text, "language": info.language, "duration": round(info.duration, 2)}
 
@@ -79,11 +69,12 @@ async def handler(event):
 if MODE_TO_RUN == "pod":
     # Interactive dev loop: run the handler once against a known sample and print it.
     async def _main():
-        sample = os.getenv(
-            "SAMPLE_AUDIO_URL",
-            "https://github.com/openai/whisper/raw/main/tests/jfk.flac",
-        )
-        result = await handler({"input": {"audio_url": sample}})
+        sample_url = "https://raw.githubusercontent.com/openai/whisper/86098128c0b4f24f0e2aa2994de830614b474227/tests/jfk.flac"
+        with urllib.request.urlopen(sample_url, timeout=30) as response:
+            clip = response.read(MAX_AUDIO_BYTES + 1)
+        if len(clip) > MAX_AUDIO_BYTES:
+            raise ValueError("sample exceeds 6 MiB")
+        result = await handler({"input": {"audio_base64": base64.b64encode(clip).decode("ascii")}})
         print("RESULT:", result)
 
     asyncio.run(_main())

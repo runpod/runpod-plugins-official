@@ -4,7 +4,7 @@ description: >-
   Move a workload from another cloud or GPU platform to Runpod: Vast.ai, Lambda, CoreWeave,
   Paperspace, Modal, Replicate, Baseten, Together AI, Fireworks AI, fal, Hugging Face
   Inference Endpoints, AWS, Google Cloud or Azure. Inventories what the project uses, maps
-  it to Runpod, plans, then migrates one workload at a time with verification. To move
+  it to Runpod, writes local inventory reports, plans, then migrates one workload at a time with verification. To move
   Runpod code between Runpod API versions, use runpod-migrate instead.
 allowed-tools: Bash(python3 ${CLAUDE_PLUGIN_ROOT}/skills/runpod-cloud-migrate/scripts/scan_cloud_usage.py:*) Bash(rg:*)
 compatibility: Linux, macOS, Windows
@@ -61,21 +61,19 @@ to operate it: for those it hands off to the lanes ([router](../runpod/SKILL.md)
 
 ### 1. Inventory
 
-The scanner ships beside this file, in the installed skill directory, not in the user's
-repo. Resolve it first:
+Resolve the scanner from the installed copy of this skill. Replace the directory placeholder with the directory that contains this `SKILL.md`.
 
 ```bash
-SCAN="$CLAUDE_PLUGIN_ROOT/skills/runpod-cloud-migrate/scripts/scan_cloud_usage.py"
-[ -f "$SCAN" ] || SCAN="<directory containing this SKILL.md>/scripts/scan_cloud_usage.py"
-[ -f "$SCAN" ] || SCAN=$(find ~/.claude ~/.agents ~/.codex ~/.config -name scan_cloud_usage.py 2>/dev/null | head -1)
-python3 "$SCAN" --help >/dev/null || echo "scanner not found: resolve it before continuing"
+SCAN="<directory containing this SKILL.md>/scripts/scan_cloud_usage.py"
 ```
+
+The scanner reads local files. Its reports contain locations and classifications. Open a reported location locally if you need the source. Check file paths before sharing a report.
 
 Then, from the root of the user's repo:
 
 ```bash
-python3 "$SCAN" .            # Markdown summary per platform and kind
-python3 "$SCAN" . --json     # every hit, for a large repo
+python3 "$SCAN" .          # summary with sample file locations
+python3 "$SCAN" . --json   # all matching locations
 ```
 
 It reads files only: no network, no credentials, no edits. Hits are grouped by kind (`sdk`,

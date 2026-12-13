@@ -16,6 +16,8 @@ license: Apache-2.0
 
 # Runpod SDK apps (Flash)
 
+Review the project code and dependencies before a dev run or deployment. In SDK v2.5.0, dev workers can read the client key. Use a scoped key. See [credentials on workers](reference/api.md#credentials-on-workers) for deployment behavior.
+
 For an explicit Dockerfile/template project request, use
 [runpod-build-template](../runpod-build-template/SKILL.md). Do not replace that
 deliverable with Flash unless the user chooses its code-first workflow.
@@ -188,8 +190,7 @@ HuggingFace models stay in code (see [reference/patterns.md](reference/patterns.
    ([reference/patterns.md](reference/patterns.md#loading-ml-models)).
 9. **Tasks bill until they return.** A `.spawn()`ed task that you never `wait()` or `cancel()`
    keeps its Pod running after your script exits.
-10. **Native CUDA libraries go in `dependencies` too**, e.g. faster-whisper needs
-    `nvidia-cublas-cu12` + `nvidia-cudnn-cu12` or it silently falls back to CPU.
+10. **Declare native CUDA libraries in `dependencies`.** The faster-whisper example loads cuBLAS and cuDNN from the installed wheels before GPU inference. [Verified example](../runpod/golden-paths/03-whisper-endpoint/variant-b-flash.md)
 11. **Dev sessions and tasks need local Python 3.10–3.14.** They ship code pickled by your
     interpreter, so the worker matches your local version. Deploy falls back to 3.12 with a
     warning on other versions; `rp flash deploy --python-version` sets it explicitly.

@@ -117,9 +117,9 @@ rules:
   - id: runpodctl.update-first
     statement: >
       Older `runpodctl` builds lack newer flags and fail with confusing errors;
-      `--model-reference` needs v2.4.0 or later. Check `runpodctl version`, run
-      `runpodctl update` before starting, and keep one version for the whole
-      task.
+      `--model-reference` needs v2.4.0 or later. Check `runpodctl version`
+      before starting. Select a reviewed release if the installed version lacks
+      a required feature. Keep the same version for the whole task.
     status: documented
     see: [model-store.attach-by-reference]
     evidence:

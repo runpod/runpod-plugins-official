@@ -90,8 +90,7 @@ Limits, mount paths and rates: [`runpod-usage` storage](../../../runpod-usage/re
 
    Send no `persistent` mount: a pod volume disk beside a global volume is answered `400`.
    Read the Pod back with `get-pod` until it is `RUNNING` and `ssh.direct` is set, and check
-   `mounts.global[0].path`. Then run the `ssh.direct.command` it returns (add
-   `-o StrictHostKeyChecking=no`) and write the files:
+   `mounts.global[0].path`. Connect to that Pod with the [per-Pod SSH host alias](../../../runpod-usage/reference/getting-started.md) and write the files:
 
    ```bash
    hf download <org>/<model> --local-dir /workspace-global/<model>

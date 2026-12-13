@@ -151,12 +151,12 @@ behind.
 ## Models
 
 `model add` supports upload sessions, versioning, metadata, and private-source credentials.
-Concepts: [model-caching.md](model-caching.md); flags: `runpodctl model add --help`.
+For v3.2.0, [stage the reviewed files](model-caching.md#stage-a-local-model-for-upload) before you upload. This release includes hidden files and follows links to regular files. Check flags with `runpodctl model add --help`.
 
 ### Upload hardening (#405, #406)
 
 Applies to builds containing [runpod/runpodctl#405](https://github.com/runpod/runpodctl/pull/405)
-and [#406](https://github.com/runpod/runpodctl/pull/406), unreleased on top of v3.1.1.
+and [#406](https://github.com/runpod/runpodctl/pull/406), absent from the v3.2.0 release.
 
 **Sensitive entries are skipped.** The scan leaves `.git`, `.env`, `.env.*`, `.envrc`,
 `.git-credentials` and `.netrc` out of the upload wherever they sit under `--model-path`
@@ -182,12 +182,7 @@ symlinked directory that resolves *inside* the root is refused with `encountered
 is refused with a distinct `model-path contains unsupported file type: <path>`. All of these
 refusals are `cli_error` and pre-mutation, so nothing was created and there is nothing to
 clean up.
-The symlink refusal's fix hint: copy the real files in (`cp -rL <src> <dst>` or
-`rsync -rL <src>/ <dst>/`) and point `--model-path` at the copy, or point it at a Hugging
-Face snapshot directory (`models--<org>--<name>/snapshots/<rev>`), whose links into the
-same repository's `blobs/` stay allowed. Directories left by older
-`huggingface-cli download --local-dir` runs link into `~/.cache/huggingface` and are
-refused until copied.
+Review the target of each required link separately. Copy its approved regular files into the staging directory under their intended model filenames. This also works for Hugging Face snapshots whose weights link into a separate blob directory.
 
 **Errors are scrubbed.** The part and completion URLs of a multipart upload are presigned
 bearer credentials, and every upload error is redacted before it is printed — URLs reduced
@@ -279,17 +274,35 @@ over an authenticated Runpod channel, which is separate and unstarted work.
 `send`/`receive` do encrypted, incremental, compressed transfer — don't pre-tar or
 pre-compress the source. **Agent flow (one side sends, the other receives):**
 
-1. Run `send <path>` **without** a code. The **first line of stdout is the one-time code**;
-   `send` then blocks until the receiver connects — so capture that first line as it streams
-   (background the process, tee to a log) rather than waiting for exit.
-2. On the other machine (use `runpodctl ssh` into the pod/host if needed) run `receive <code>`
-   with that exact code — positional, there is no `--code` flag. Each `send` mints a **fresh**
-   code — never reuse or invent one.
-3. Both processes must exit `0`. On failure, re-run `send` and use its **new** first-line code.
+1. Start `send <path>` on the sender. It emits a fresh one-time code on the first line and waits for the receiver.
+2. Pass the code privately to the receiver. In automation, route the sender's output to a private pipe and read the first line inside the process. Keep the code out of chat, shell traces and logs. If the agent cannot connect the two processes privately, use the receiving terminal or an authenticated SSH file transfer.
+3. Run `receive <code>` on the intended receiver. The CLI requires the code as a positional argument. Use a trusted host.
+4. Check that both processes exit with status 0. Start a new transfer after a failure.
 
-To push local files to a pod: get `ssh info <pod-id>`, start `send` locally (capture the
-code), then `ssh` to the pod and run `receive <code>` there. For large/library-style data, a
-network volume is often simpler than `send`/`receive`.
+On a Linux sender with Bash and GNU `timeout`, this example transfers `model.bin` into a new private directory on the Pod. Set the SSH variables from the selected Pod, as in the [SSH setup guide](../../runpod-usage/reference/getting-started.md). Both hosts need `runpodctl`, `sha256sum`, and `timeout`. Run the receiver on a trusted Pod because the CLI receives the code in its argument list.
+
+```bash
+set +x
+set -euo pipefail
+digest=$(sha256sum model.bin)
+timeout 10m runpodctl send ./model.bin 2>/dev/null | {
+    IFS= read -r code
+    test -n "$code"
+    printf '%s\n' "$code" "$digest" | ssh -T -o BatchMode=yes -i "$KEY" \
+        -o "HostKeyAlias=runpod-${POD_ID:?Set the target Pod ID}" -o StrictHostKeyChecking=accept-new \
+        -p "$PORT" root@"$IP" 'set -e
+            IFS= read -r code
+            IFS= read -r digest
+            dest=$(mktemp -d)
+            cd "$dest"
+            timeout 10m runpodctl receive "$code" </dev/null >/dev/null 2>&1
+            test "$(sha256sum model.bin)" = "$digest"
+            pwd'
+    cat >/dev/null   # drain any remaining sender output privately
+}
+```
+
+The receiver prints the destination directory after the file passes the digest check. Check the exit status of the entire pipeline before using that directory.
 
 ### Network volume upload and download (v3.1.0+)
 
