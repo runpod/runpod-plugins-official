@@ -18,8 +18,6 @@ Copilot, Windsurf, Cline, and 17+ other agents — all from the same manifest.
 **For AI agents:** setup instructions for the Runpod skills and MCP server are at https://agents.runpod.io/
 <!-- runpod-agent-setup:end -->
 
-See the [security review and test evidence](plugins/runpod/SECURITY.md) for credential handling, public services, cloud permissions and install audit findings.
-
 ## Quick start
 
 **Install** — works with every agent (Claude Code, Codex, Cursor, Copilot, Windsurf, Cline,
