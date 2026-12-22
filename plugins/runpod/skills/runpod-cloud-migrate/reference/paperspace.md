@@ -11,7 +11,7 @@ Facts that shape the plan:
 
 - The `gradient` CLI and SDK call API endpoints that DigitalOcean removed (15 July 2024). Treat `gradient ...` commands in a repo as dead automation to replace, and inventory with `pspace`, the Paperspace API (`https://api.paperspace.com/v1`), or the console.
 - `pspace` manages machines, deployments, projects, secrets, shared drives, snapshots, templates, startup scripts, public IPs, and autoscaling groups. Notebooks, Workflows, and datasets are listed in the Paperspace console (datasets also at `GET /v1/datasets`).
-- DigitalOcean's docs list no retirement date for Notebooks, Deployments, Workflows, or Machines. Do not tell the user these products are shutting down.
+- DigitalOcean's docs list no retirement date for Notebooks, Deployments, Workflows, or Machines, so present them as live products, not as shutting down.
 - Paperspace bills per hour, and machine compute bills only while powered on. GPU Droplets bill per second (60-second minimum) and keep billing while powered off until destroyed.
 
 ## Detect
@@ -202,6 +202,7 @@ jobs:
 ```python
 # After: main.py, run with `rp flash dev main.py --once`
 import subprocess
+import sys
 import runpod
 from runpod import App, NetworkVolume
 
@@ -210,12 +211,14 @@ artifacts = NetworkVolume("pipeline-artifacts", size=100)
 
 @app.task(gpu="A100", image="my-org/trainer:v1", mounts={"/artifacts": artifacts})
 def train():
-    subprocess.run(["python", "train.py", "--out", str(artifacts.path / "model")], check=True)
+    subprocess.run([sys.executable, "train.py", "--out", str(artifacts.path / "model")], check=True)
     return "model"
 
 @app.task(gpu="A100", image="my-org/trainer:v1", mounts={"/artifacts": artifacts})
 def evaluate(model_dir: str):
-    subprocess.run(["python", "evaluate.py", "--model", str(artifacts.path / model_dir)], check=True)
+    if model_dir != "model":
+        raise ValueError("Expected the model produced by the training task")
+    subprocess.run([sys.executable, "evaluate.py", "--model", str(artifacts.path / model_dir)], check=True)
 
 @runpod.local_entrypoint
 def main():

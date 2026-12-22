@@ -190,10 +190,7 @@ RAM. `runpod.CpuInstanceType` holds the same values.
 
 ## Credentials on workers
 
-Deploy and dev add the account API key as `RUNPOD_API_KEY` to every endpoint's template env, so
-a worker can call another resource (`.remote()`, `.spawn()`, a `runpod.Queue`/`Api` client).
-Endpoints that never make such a call get it too, and anyone who can read the template can read
-the key.
+In SDK v2.5.0, a dev endpoint receives the client API key when available. Worker code and users with template read access can read it. Use a key scoped to the task. The v2.5.0 deployment code reserves `RUNPOD_API_KEY` and builds the endpoint template without copying the client key. Earlier deployment code included it. Check the SDK version when reviewing an existing template.
 
 ## Exact rules
 

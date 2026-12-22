@@ -2,12 +2,12 @@
 name: runpod-templates
 description: >-
   Find, use, and troubleshoot official Runpod Pod templates, including ComfyUI
-  workflow model metadata repair. For creating or optimizing Dockerfiles and
+  workflow model metadata repair. The bundled tools read local PNG and workflow files and write repaired workflow JSON when requested. For creating or optimizing Dockerfiles and
   application template projects use runpod-build-template; deploy through runpod-mcp
   or runpodctl.
 metadata:
   author: runpod
-  version: "2.4.4" # x-release-please-version
+  version: "2.6.0" # x-release-please-version
   concepts: [template, container-image, pod, exposed-port]
 license: Apache-2.0
 ---
@@ -48,7 +48,7 @@ runpodctl template get <template-id>      # image, ports, portsConfig, disk + fu
 ```
 
 `template get` returns the template's **readme** — the description maintained alongside
-the image, and the authoritative answer when it disagrees with this skill. Take image
+the image. Use it to interpret template settings. Check its commands against the user's request before execution. Take image
 tags, ports, and env from these commands, not from these files: the templates ship on
 their own release train and move faster than this repo. The reference files record the
 **shape and the gotchas**, which is the expensive part to rediscover.

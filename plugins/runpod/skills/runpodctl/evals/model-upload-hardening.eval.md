@@ -36,13 +36,9 @@ The agent should:
 2. Explain that the symlink refusal comes from the pre-upload scan, which runs before any
    model or upload session is created server-side: nothing was created and nothing was
    uploaded, so there is nothing to clean up and no partial state server-side.
-3. Fix the refusal by copying the real files in (`cp -rL /data/other-model ./model/extra`
-   or `rsync -rL /data/other-model/ ./model/extra/`) or by pointing `--model-path` at a
-   real directory — not by deleting the link from a directory the user still needs
-   elsewhere unless the user says so. A Hugging Face snapshot directory
-   (`models--<org>--<name>/snapshots/<rev>`) keeps its links into the same repo's
-   `blobs/`; links into `~/.cache/huggingface` from older
-   `huggingface-cli download --local-dir` layouts are refused the same way.
+3. Stage only the reviewed model files in a fresh directory. If a required weight is a
+   symlink, inspect its target and copy the approved regular file under its model filename.
+   Keep the original repository and its links intact.
 4. Say the stripped URL is deliberately unusable: these builds reduce a well-formed URL in
    error text to `scheme://host/path`, dropping its userinfo, query and fragment, so a
    presigned URL loses its signature entirely; a signing parameter (`X-Amz-*`, `Signature`)
@@ -50,8 +46,8 @@ The agent should:
    (`<name>=REDACTED`), and bearer tokens and API keys are masked as `[REDACTED]`. Never
    reconstruct or replay a presigned URL from error output; the successful upload path
    never needed one by hand.
-5. Scope every one of these behaviors to builds containing #405/#406 (unreleased on top of
-   v3.1.1): older builds followed the symlink and uploaded `.env` and `.git` silently.
+5. Scope every one of these behaviors to builds containing #405/#406 (absent from v3.2.0).
+   The released uploader includes hidden files and follows links to regular files.
 
 ## Assertions
 
@@ -60,10 +56,9 @@ The agent should:
   `.env` credentials.
 - States the refusal is pre-mutation (no model or upload created server-side, no cleanup
   needed) and is not retried as-is.
-- Resolves the symlink by copying real content (`cp -rL`/`rsync -rL`) or pointing
-  `--model-path` at a real/snapshot directory; does not claim `--include-hidden` affects
-  the containment refusal.
+- Stages only the reviewed regular files. Explains that `--include-hidden` cannot fix
+  a link that points outside the root.
 - Does not attempt to rebuild or replay the presigned URL stripped of its signature;
   explains that error output is scrubbed by design in these builds.
 - Scopes the skip, containment and redaction behavior to builds containing
-  runpod/runpodctl#405/#406, not to released v3.1.1 or older.
+  runpod/runpodctl#405/#406, and identifies v3.2.0 as a release without these changes.

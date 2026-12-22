@@ -11,7 +11,7 @@ description: >-
   runpod-endpoint-ops, and the change is made.
 metadata:
   author: runpod
-  version: "2.4.4" # x-release-please-version
+  version: "2.6.0" # x-release-please-version
   concepts: [billing-record, pod-billing, serverless-billing, network-volume-billing, public-endpoint, credit-balance, endpoint-autoscaling]
 license: Apache-2.0
 ---
@@ -80,4 +80,4 @@ Figure format:
 
 ## Contract
 
-The cross-journey answer contract (definite facts from reads, commit-don't-hedge, mutations bind to this conversation's creations, a standalone final message, honest failure, granted tools only) is defined in the `runpod-mcp` skill and applies to every reply from this journey. If the `runpod-mcp` skill has not been loaded in this conversation, load it now, before the next tool call: its rules on which resources you may change, when a request is the go, and when to stop for the user are not repeated here.
+The cross-journey answer contract (definite facts from reads, commit-don't-hedge, mutations bind to this conversation's creations, a standalone final message, honest failure, granted tools only) is defined in the `runpod-mcp` skill and applies to every reply from this journey. If the `runpod-mcp` skill has not been loaded in this conversation, load it now, before the next tool call: its rules on which resources you may change, which creates wait for the user's go, and when to stop for the user are not repeated here.

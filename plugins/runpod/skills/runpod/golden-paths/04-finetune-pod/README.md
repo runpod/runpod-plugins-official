@@ -67,18 +67,21 @@ runpodctl network-volume create --name ft-train --size 30 --data-center-id EU-RO
 
 ### 2. Provision a training pod — GPU, PyTorch template, volume, SSH, cost guard
 No `--ports`: a training run serves nothing.
+If the wait times out or you interrupt it, the Pod may still be running. Read its ID from the CLI error. Inspect that Pod before you retry. [CLI errors](../../../runpodctl/reference/output-and-errors.md)
+
 ```bash
-runpodctl pod create --name ft-train \
+# Run this block in a Bash script. A failed command stops the script.
+set -e
+POD=$(runpodctl pod create --name ft-train \
   --template-id runpod-torch-v280 --gpu-id "NVIDIA GeForce RTX 4090" \
   --data-center-ids EU-RO-1 \
-  --network-volume-id <vol-id> --volume-mount-path /workspace \
-  --ssh
-
-runpodctl pod get <pod-id>                              # poll until it has a runtime
-# once the runtime is up, read ip / port / key from `ssh info` (JSON) into shell vars —
-# the SSH-over-TCP form golden paths 06/07 use. Every ssh/scp below uses "$IP"/"$PORT"/"$KEY":
-eval "$(runpodctl ssh info <pod-id> | python3 -c \
-  'import sys,json; d=json.load(sys.stdin); print(f"IP={d[\"ip\"]} PORT={d[\"port\"]} KEY={d[\"ssh_key\"][\"path\"]}")')"
+  --network-volume-id "${VOL_ID:?Set the new volume ID}" --volume-mount-path /workspace \
+  --ssh --wait)
+POD_ID=$(jq -er '.id | strings | select(length > 0)' <<< "$POD")
+SSH_INFO=$(jq -ec '.ssh | objects' <<< "$POD")
+IP=$(jq -er '.ip | strings | select(length > 0)' <<< "$SSH_INFO")
+PORT=$(jq -er '.port | tonumber | select(. == floor and . > 0 and . <= 65535)' <<< "$SSH_INFO")
+KEY=$(jq -er '.ssh_key.path | strings | select(length > 0)' <<< "$SSH_INFO")
 # → IP=213.173.108.151 PORT=17740 KEY=/Users/you/.runpod/ssh/RunPod-Key-Go
 ```
 > A brand-new pod can draw a bad machine where the runtime never becomes ready
@@ -119,9 +122,9 @@ For a **real** run (longer than a few minutes), don't paste the script interacti
 SSH disconnect, and monitor by tailing the log in separate calls:
 ```bash
 # 1. install deps, then write the SAME script (above) to a file on the volume
-ssh -i "$KEY" -o StrictHostKeyChecking=no -p "$PORT" root@"$IP" \
+ssh -i "$KEY" -o "HostKeyAlias=runpod-${POD_ID:?Set the target Pod ID}" -o StrictHostKeyChecking=accept-new -p "$PORT" root@"$IP" \
   'export HF_HOME=/workspace/hf-cache; pip install --break-system-packages -q peft datasets'
-ssh -i "$KEY" -o StrictHostKeyChecking=no -p "$PORT" root@"$IP" 'cat > /workspace/train.py' <<'PY'
+ssh -i "$KEY" -o "HostKeyAlias=runpod-${POD_ID:?Set the target Pod ID}" -o StrictHostKeyChecking=accept-new -p "$PORT" root@"$IP" 'cat > /workspace/train.py' <<'PY'
 import torch
 from datasets import load_dataset
 from transformers import (AutoModelForCausalLM, AutoTokenizer, TrainingArguments,
@@ -142,13 +145,13 @@ m.save_pretrained(OUT); tok.save_pretrained(OUT); print("TRAIN_DONE")
 PY
 
 # 2. launch detached, logging to the VOLUME (setsid + </dev/null survive SSH disconnect)
-ssh -i "$KEY" -o StrictHostKeyChecking=no -p "$PORT" root@"$IP" \
+ssh -i "$KEY" -o "HostKeyAlias=runpod-${POD_ID:?Set the target Pod ID}" -o StrictHostKeyChecking=accept-new -p "$PORT" root@"$IP" \
   'export HF_HOME=/workspace/hf-cache; \
    setsid bash -c "python3 /workspace/train.py" > /workspace/train.log 2>&1 </dev/null & echo LAUNCHED'
 
 # 3. monitor in SEPARATE calls — loss trends down, final line is TRAIN_DONE
-ssh -i "$KEY" -o StrictHostKeyChecking=no -p "$PORT" root@"$IP" 'tail -n 30 /workspace/train.log'
-ssh -i "$KEY" -o StrictHostKeyChecking=no -p "$PORT" root@"$IP" \
+ssh -i "$KEY" -o "HostKeyAlias=runpod-${POD_ID:?Set the target Pod ID}" -o StrictHostKeyChecking=accept-new -p "$PORT" root@"$IP" 'tail -n 30 /workspace/train.log'
+ssh -i "$KEY" -o "HostKeyAlias=runpod-${POD_ID:?Set the target Pod ID}" -o StrictHostKeyChecking=accept-new -p "$PORT" root@"$IP" \
   'nvidia-smi --query-gpu=utilization.gpu,memory.used --format=csv'
 ```
 > Monitor by **tailing the log**, not by polling a URL — there is no URL. A run
@@ -169,7 +172,7 @@ volume.
 ## Verify it works (the actual test + observed output)
 Success = the adapter files exist on the volume:
 ```bash
-ssh -i "$KEY" -o StrictHostKeyChecking=no -p "$PORT" root@"$IP" 'ls -la /workspace/outputs/lora-out'
+ssh -i "$KEY" -o "HostKeyAlias=runpod-${POD_ID:?Set the target Pod ID}" -o StrictHostKeyChecking=accept-new -p "$PORT" root@"$IP" 'ls -la /workspace/outputs/lora-out'
 ```
 **Verified (2026-07-10, as the train phase of golden path 08):** on one RTX 4090
 in EU-RO-1, the whole thing (install `peft`+`datasets` + download TinyLlama + train
@@ -187,7 +190,7 @@ worker and generated text — proof the artifact is usable downstream.)
 Once the files are confirmed on the volume, remove the pod — you stop paying for
 the GPU immediately, and the adapter survives on the volume:
 ```bash
-runpodctl pod remove <pod-id>          # volume (with the adapter + model cache) persists
+runpodctl pod delete "$POD_ID"          # volume (with the adapter + model cache) persists
 runpodctl network-volume list          # confirm the volume is still listed
 ```
 
@@ -219,16 +222,15 @@ runpodctl network-volume list          # confirm the volume is still listed
 dataset/steps. Add `HF_TOKEN` for gated models; use **QLoRA** (axolotl
 `load_in_4bit: true`) when the base won't fit for full LoRA.
 **Doesn't change:** the shape — one volume, pod trains and writes the adapter to
-`/workspace/outputs`, then `pod remove` frees the GPU. To *serve* the result, hand
+`/workspace/outputs`, then `pod delete` frees the GPU. To *serve* the result, hand
 off to [08](../08-finetune-to-serverless/README.md) (same volume, read at `/runpod-volume`).
 
 ## Cost & cleanup
 ```bash
-runpodctl pod remove <pod-id>                 # already done above — frees the GPU
 runpodctl network-volume delete <vol-id>      # deletes the adapter + model cache
 runpodctl pod list && runpodctl network-volume list   # confirm clean
 ```
-Pod cost guard: `runpodctl pod remove <pod-id>` when done. Keep the
+Pod cost guard: `runpodctl pod delete "$POD_ID"` when done. Keep the
 volume only while you still need the adapter (e.g. until 08 has served it); it bills
 for stored GB.
 

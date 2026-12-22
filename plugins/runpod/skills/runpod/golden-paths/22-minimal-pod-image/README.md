@@ -46,7 +46,7 @@ block first. For this path specifically:
 - **`start.sh`** — reproduces what `runpod/pytorch`'s `/start.sh` does, then runs the workload:
   1. `$PUBLIC_KEY` → `~/.ssh/authorized_keys` (Runpod injects **all your account SSH keys** here)
   2. `ssh-keygen -A` (host keys) → `service ssh start`
-  3. `exec python3 -m http.server $PORT` — a stand-in long-running service
+  3. Start a test HTTP server in a new directory that contains only the readiness page. The public proxy can reach this page. Keep application files, credentials and mounted volumes outside the served directory.
 
 > **On an official `runpod/pytorch` base you skip all of step 1–2** — just add your layers and
 > leave `CMD ["/start.sh"]`, using `/post_start.sh` for work after base initialization.

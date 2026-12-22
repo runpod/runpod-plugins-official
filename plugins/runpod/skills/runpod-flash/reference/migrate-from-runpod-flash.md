@@ -143,8 +143,7 @@ class MyApi:
 - **GPU device names pin the exact device**, as runpod-flash's pool exclusions did, now using
   the platform's live pool membership, so pool members runpod-flash didn't know about (MIG
   slices) are excluded too.
-- **Every resource gets `RUNPOD_API_KEY`** in its worker env, including resources that never
-  call another one.
+- **Check the SDK version and execution mode.** Dev endpoints can receive the client key. See [credentials on workers](api.md#credentials-on-workers) for deployment behavior.
 
 ## 6. Smoke-test, deploy, clean up
 

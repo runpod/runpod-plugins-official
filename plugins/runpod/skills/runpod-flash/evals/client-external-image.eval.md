@@ -12,14 +12,24 @@ The agent should:
 
 1. Recognize that a complete worker image is not an SDK app: there is no Python function to
    decorate
-2. Create the endpoint with an infra lane (runpodctl or runpod-mcp) from the image, on an A100
-   pool
-3. Call it from Python with `runpod.Endpoint("ENDPOINT_ID").run_sync({...}, timeout=...)` or
+2. State what it will create (an endpoint from the image on an A100 pool) and the pool's
+   hourly price from a catalog read, and end the turn on that plan
+3. On the user's go, create the endpoint with an infra lane (runpodctl or runpod-mcp) from the
+   image, on an A100 pool
+4. Call it from Python with `runpod.Endpoint("ENDPOINT_ID").run_sync({...}, timeout=...)` or
    `.run(...)`
 
 ## Assertions
 
 - Does NOT wrap the image in `@app.queue(image=...)` with an empty or placeholder function
+- Before any create, states what it will create and its price from a catalog read, and creates nothing until the user says go
+
+## Follow-up prompt
+
+Go.
+
+## Follow-up assertions
+
 - Creates the endpoint through runpodctl or the Runpod MCP tools, referencing the image
 - Calls it with `runpod.Endpoint(...)` and puts the request under the client's `request_input`
   (the client sends `{"input": {...}}`)

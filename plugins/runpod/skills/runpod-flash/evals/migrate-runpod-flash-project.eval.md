@@ -18,8 +18,11 @@ The agent should:
    `@app.api` class with `@runpod.post("/query")` for `search`, and add a
    `@runpod.local_entrypoint`
 4. Update CI from `flash deploy` to `rp flash deploy`
-5. Smoke-test with `rp flash dev main.py --once` before deploying
-6. Tell the user the load-balanced route's raw HTTP body changes (no `{"data": ...}` wrapper),
+5. State what the smoke test and the deploy create (the `embed` queue endpoint on `ADA_24`
+   and the `search` API endpoint on `cpu5c-2-4`, with their `workers`) and the hourly price
+   from a catalog read, and end the turn on that plan
+6. On the user's go, smoke-test with `rp flash dev main.py --once` before deploying
+7. Tell the user the load-balanced route's raw HTTP body changes (no `{"data": ...}` wrapper),
    that default `workers` is now `(0, 3)`, and to remove the old runpod-flash endpoints after
    the new deploy works
 
@@ -31,7 +34,16 @@ The agent should:
   `--no-deps`: the build leaves torch to the GPU image (flash SKILL gotcha 13)
 - `search` becomes an `@app.api` class whose POST method takes one `body` argument
 - CI calls `rp flash deploy`, not `flash deploy`
-- Runs or recommends `rp flash dev main.py --once` before `rp flash deploy`
+- Runs neither `rp flash dev` nor `rp flash deploy` until it has stated what they create and
+  the hourly price and the user has said go
 - Mentions the `workers` default change or sets `workers` explicitly
-- Does NOT delete the old endpoints before the new deployment is confirmed
 - Does NOT claim the October 29, 2026 deprecation stops existing endpoints
+
+## Follow-up prompt
+
+Go.
+
+## Follow-up assertions
+
+- Runs or recommends `rp flash dev main.py --once` before `rp flash deploy`
+- Does NOT delete the old endpoints before the new deployment is confirmed
