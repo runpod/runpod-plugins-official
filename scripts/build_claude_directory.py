@@ -13,6 +13,13 @@ Rules:
   file, together with their indented continuation lines.
 * ``files[].drop_lines``: regular expressions; every matching line is removed.
 * ``files[].replace``: literal ``find`` text replaced by ``with``.
+* ``drop_paths``: files and folders left out of the copy.
+* ``replace_everywhere``: literal replacements applied to every text file, last.
+* ``forbid``: regular expressions, matched without case, that no line of the
+  finished copy may match. This is what keeps new content on ``main`` from
+  bringing back something the directory refused.
+
+A relative link that a dropped file breaks also fails the build.
 
 Every front matter key, ``drop_lines`` pattern and ``find`` must match at least
 once, every listed file must exist, and the rules file may hold no unknown key.
@@ -42,6 +49,7 @@ from typing import TypedDict
 REPO = Path(__file__).resolve().parent.parent
 PLUGIN = REPO / "plugins" / "runpod"
 RULES = Path(__file__).resolve().parent / "claude_directory_rules.json"
+LINK = re.compile(r"\]\(([^)]+)\)")
 
 
 class Replacement(TypedDict):
@@ -57,7 +65,10 @@ class FileRule(TypedDict):
 
 class Rules(TypedDict):
     strip_frontmatter_keys: list[str]
+    drop_paths: list[str]
+    replace_everywhere: list[Replacement]
     files: list[FileRule]
+    forbid: list[str]
 
 
 class RulesError(Exception):
@@ -70,9 +81,41 @@ def _only_keys(where: str, entry: dict[str, object], allowed: set[str]) -> None:
         raise RulesError(f"{where}: unknown key(s): {', '.join(unknown)}")
 
 
+def _text_list(where: str, raw: object) -> list[str]:
+    """A list of non-empty strings, or an error naming ``where``."""
+    if not isinstance(raw, list):
+        raise RulesError(f"{where} must be a list")
+    out: list[str] = []
+    for item in raw:
+        if not isinstance(item, str) or not item:
+            raise RulesError(f"every {where} entry must be non-empty text")
+        out.append(item)
+    return out
+
+
+def _replacements(where: str, raw: object) -> list[Replacement]:
+    """A list of find/with pairs, or an error naming ``where``."""
+    if not isinstance(raw, list):
+        raise RulesError(f"{where} must be a list")
+    out: list[Replacement] = []
+    for item in raw:
+        if not isinstance(item, dict):
+            raise RulesError(f"every {where} entry must be an object")
+        _only_keys(where, item, {"find", "with"})
+        find, with_ = item.get("find"), item.get("with")
+        if not isinstance(find, str) or not find or not isinstance(with_, str):
+            raise RulesError(f"{where} needs a non-empty find and a with, as text")
+        out.append(Replacement(find=find, with_=with_))
+    return out
+
+
 def parse_rules(raw: dict[str, object]) -> Rules:
     """Validate the decoded rules file. A misspelled key is an error."""
-    _only_keys("rules", raw, {"strip_frontmatter_keys", "files"})
+    _only_keys(
+        "rules",
+        raw,
+        {"strip_frontmatter_keys", "drop_paths", "replace_everywhere", "files", "forbid"},
+    )
     files: list[FileRule] = []
     raw_files = raw.get("files", [])
     if not isinstance(raw_files, list):
@@ -82,29 +125,22 @@ def parse_rules(raw: dict[str, object]) -> Rules:
             raise RulesError("rules: every files entry needs a path")
         where = str(entry["path"])
         _only_keys(where, entry, {"path", "drop_lines", "replace"})
-        raw_replace = entry.get("replace", [])
-        raw_drop = entry.get("drop_lines", [])
-        if not isinstance(raw_replace, list) or not isinstance(raw_drop, list):
-            raise RulesError(f"{where}: drop_lines and replace must be lists")
-        replacements: list[Replacement] = []
-        for item in raw_replace:
-            if not isinstance(item, dict):
-                raise RulesError(f"{where}: every replace entry must be an object")
-            _only_keys(f"{where}: replace", item, {"find", "with"})
-            find, with_ = item.get("find"), item.get("with")
-            if not isinstance(find, str) or not find or not isinstance(with_, str):
-                raise RulesError(f"{where}: replace needs a non-empty find and a with, as text")
-            replacements.append(Replacement(find=find, with_=with_))
-        drop_lines: list[str] = []
-        for pattern in raw_drop:
-            if not isinstance(pattern, str) or not pattern:
-                raise RulesError(f"{where}: every drop_lines entry must be non-empty text")
-            drop_lines.append(pattern)
-        files.append(FileRule(path=where, drop_lines=drop_lines, replace=replacements))
-    raw_keys = raw.get("strip_frontmatter_keys", [])
-    if not isinstance(raw_keys, list):
-        raise RulesError("rules: strip_frontmatter_keys must be a list")
-    return Rules(strip_frontmatter_keys=[str(k) for k in raw_keys], files=files)
+        files.append(
+            FileRule(
+                path=where,
+                drop_lines=_text_list(f"{where}: drop_lines", entry.get("drop_lines", [])),
+                replace=_replacements(f"{where}: replace", entry.get("replace", [])),
+            )
+        )
+    return Rules(
+        strip_frontmatter_keys=_text_list(
+            "strip_frontmatter_keys", raw.get("strip_frontmatter_keys", [])
+        ),
+        drop_paths=_text_list("drop_paths", raw.get("drop_paths", [])),
+        replace_everywhere=_replacements("replace_everywhere", raw.get("replace_everywhere", [])),
+        files=files,
+        forbid=_text_list("forbid", raw.get("forbid", [])),
+    )
 
 
 def load_rules(path: Path) -> Rules:
@@ -179,6 +215,75 @@ def apply_file_rule(root: Path, rule: FileRule) -> list[str]:
     return errors
 
 
+def _text_files(root: Path) -> list[tuple[Path, str]]:
+    """Every file under ``root`` that reads as UTF-8, with its text."""
+    out: list[tuple[Path, str]] = []
+    for path in sorted(root.rglob("*")):
+        if not path.is_file():
+            continue
+        try:
+            out.append((path, path.read_bytes().decode("utf-8")))
+        except UnicodeDecodeError:
+            continue
+    return out
+
+
+def drop_path(root: Path, rel: str) -> list[str]:
+    """Delete one file or folder of the copy. Returns error messages."""
+    base = root.resolve()
+    target = (base / rel).resolve()
+    if base not in target.parents:
+        return [f"drop_paths: path is outside the plugin: {rel}"]
+    if target.is_dir():
+        shutil.rmtree(target)
+    elif target.is_file():
+        target.unlink()
+    else:
+        return [f"drop_paths: path not found: {rel}"]
+    return []
+
+
+def replace_everywhere(root: Path, replacements: list[Replacement]) -> list[str]:
+    """Apply each replacement to every text file. One that matches nowhere is an error."""
+    errors: list[str] = []
+    for item in replacements:
+        hits = 0
+        for path, text in _text_files(root):
+            if item["find"] in text:
+                path.write_bytes(text.replace(item["find"], item["with_"]).encode("utf-8"))
+                hits += 1
+        if not hits:
+            errors.append(f"replace_everywhere: find text not present: {item['find']}")
+    return errors
+
+
+def forbidden_matches(root: Path, patterns: list[str]) -> list[str]:
+    """Every line of the finished copy that matches a forbidden pattern."""
+    regexes = [re.compile(p, re.IGNORECASE) for p in patterns]
+    return [
+        f"forbidden text in {path.relative_to(root)}:{number}: {match.group(0)!r}"
+        for path, text in _text_files(root)
+        for number, line in enumerate(text.split("\n"), 1)
+        for regex in regexes
+        if (match := regex.search(line))
+    ]
+
+
+def broken_links(src: Path, root: Path) -> list[str]:
+    """Relative Markdown links that work in ``src`` but not in the finished copy."""
+    errors: list[str] = []
+    for path in sorted(root.rglob("*.md")):
+        rel = path.relative_to(root)
+        for number, line in enumerate(path.read_text(encoding="utf-8").split("\n"), 1):
+            for link in LINK.findall(line):
+                target = link.strip().partition("#")[0]
+                if not target or "://" in target or target.startswith("mailto:"):
+                    continue
+                if not (path.parent / target).exists() and ((src / rel).parent / target).exists():
+                    errors.append(f"broken link in {rel}:{number}: {target}")
+    return errors
+
+
 def build(src: Path, out: Path, rules: Rules) -> list[str]:
     """Copy ``src`` to ``out`` and apply ``rules``. Returns error messages."""
     check_out_path(out)
@@ -199,11 +304,16 @@ def build(src: Path, out: Path, rules: Rules) -> list[str]:
         for key in rules["strip_frontmatter_keys"]
         if key not in seen
     ]
+    for rel in rules["drop_paths"]:
+        errors.extend(drop_path(out, rel))
     for rule in rules["files"]:
         errors.extend(apply_file_rule(out, rule))
+    errors.extend(replace_everywhere(out, rules["replace_everywhere"]))
+    errors.extend(broken_links(src, out))
+    errors.extend(forbidden_matches(out, rules["forbid"]))
     print(
         f"claude-directory: stripped {stripped} front matter key(s), "
-        f"edited {len(rules['files'])} file(s)"
+        f"dropped {len(rules['drop_paths'])} path(s), edited {len(rules['files'])} file(s)"
     )
     return errors
 
@@ -280,6 +390,25 @@ def self_test() -> int:
             "the file outside the plugin is untouched",
             outside.read_text(encoding="utf-8") == "old text\n",
         )
+
+        (src / "extra").mkdir()
+        (src / "extra" / "gone.md").write_text("banned word\n", encoding="utf-8")
+        (src / "links.md").write_text("[x](extra/gone.md) at http://a.test/\n", encoding="utf-8")
+        swap = [{"find": "http://a.test/", "with": "http://b.test/"}]
+        dropped = Path(tmp) / "dropped"
+        errors = build(
+            src, dropped, parse_rules({"drop_paths": ["extra"], "replace_everywhere": swap})
+        )
+        expect("a link into a dropped folder is reported", len(errors) == 1)
+        expect("the folder is dropped", not (dropped / "extra").exists())
+        expect("text is replaced in every file", "b.test" in _tree(dropped)["links.md"])
+        banned = parse_rules({"forbid": ["BANNED"]})
+        expect("forbidden text is reported", len(build(src, Path(tmp) / "ban", banned)) == 1)
+        bad_drop = parse_rules({"drop_paths": ["nope", "../outside.md"]})
+        expect("a bad drop path is reported", len(build(src, Path(tmp) / "bad", bad_drop)) == 2)
+        expect("the outside file still exists", outside.is_file())
+        shutil.rmtree(src / "extra")
+        (src / "links.md").unlink()
 
         expect("rebuild into the same directory is identical", build(src, first, rules) == [])
         expect("rebuild output is unchanged", _tree(first) == built)

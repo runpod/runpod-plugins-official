@@ -1,5 +1,38 @@
 {
   "strip_frontmatter_keys": ["allowed-tools"],
+  "drop_paths": [
+    "CHANGELOG.md",
+    "skills/runpod/golden-paths/02-comfyui-pod",
+    "skills/runpod/evals/route-template-repair.eval.md",
+    "skills/runpod/evals/route-templates.eval.md",
+    "skills/runpod/evals/prefer-prebuilt.eval.md",
+    "skills/runpod/evals/comfyui-pinned-api.eval.md",
+    "skills/runpod/evals/route-service-vs-endpoint.eval.md",
+    "skills/runpod-templates/evals",
+    "skills/runpod-templates/scripts",
+    "skills/runpod-templates/tests",
+    "skills/runpod-templates/reference/comfyui.md",
+    "skills/runpod-templates/reference/comfyui-model-repair.md",
+    "skills/runpod-templates/reference/comfyui-repair",
+    "skills/runpod-serverless-deploy/reference/comfyui-serverless.md",
+    "skills/runpod-cloud-migrate/reference/fal.md",
+    "skills/runpod-cloud-migrate/reference/replicate.md",
+    "skills/runpod-cloud-migrate/tests"
+  ],
+  "replace_everywhere": [
+    {
+      "find": "https://mcp.runpod.io/",
+      "with": "https://mcp.runpod.io/directory"
+    },
+    {
+      "find": "stabilityai/sdxl-turbo",
+      "with": "Qwen/Qwen3-0.6B"
+    },
+    {
+      "find": "sdxl-worker",
+      "with": "chat-worker"
+    }
+  ],
   "files": [
     {
       "path": "skills/runpod/golden-paths/11-public-endpoints/README.md",
@@ -11,7 +44,10 @@
         "^   `video_url` / `audio_url` that expire"
       ],
       "replace": [
-        { "find": "(Flux, WAN, Qwen3, TTS, …)", "with": "(Qwen3, Granite, …)" },
+        {
+          "find": "(Flux, WAN, Qwen3, TTS, …)",
+          "with": "(Qwen3, Granite, …)"
+        },
         {
           "find": "fraction of a cent) or a small **Flux Schnell** image (512×512 ≈ $0.0006). This path was",
           "with": "fraction of a cent). This path was"
@@ -20,8 +56,14 @@
           "find": "### 3. For slow generations (video, big images), go async",
           "with": "### 3. For slow generations, go async"
         },
-        { "find": "https://api.runpod.ai/v2/wan-2-5/", "with": "https://api.runpod.ai/v2/qwen3-32b-awq/" },
-        { "find": "~60 s window (video, large images).", "with": "~60 s window." },
+        {
+          "find": "https://api.runpod.ai/v2/wan-2-5/",
+          "with": "https://api.runpod.ai/v2/qwen3-32b-awq/"
+        },
+        {
+          "find": "~60 s window (video, large images).",
+          "with": "~60 s window."
+        },
         {
           "find": "7. **Model set is fixed and slugs are exact.**",
           "with": "6. **Model set is fixed and slugs are exact.**"
@@ -38,8 +80,674 @@
         {
           "find": "Output URLs (`image_url`, `video_url` and `audio_url`) expire after 7",
           "with": "Output URLs expire after 7"
+        },
+        {
+          "find": "A model API hosted by Runpod, for image, video, audio or text, that you call",
+          "with": "A text model API hosted by Runpod that you call"
+        },
+        {
+          "find": "Pricing is per output (per megapixel, per second of video, per million\n      tokens or per thousand characters), not per GPU time.",
+          "with": "Pricing is per output (per million tokens), not per GPU time."
+        }
+      ]
+    },
+    {
+      "path": "README.md",
+      "drop_lines": ["^- \"Find the missing model links in this ComfyUI workflow"],
+      "replace": [
+        {
+          "find": "version pinning; ComfyUI, PyTorch, Ubuntu.",
+          "with": "version pinning; PyTorch, Ubuntu."
+        },
+        {
+          "find": "Ollama and ComfyUI on pods, a Whisper endpoint,",
+          "with": "Ollama on a pod, a Whisper endpoint,"
+        },
+        {
+          "find": "I want to build a speech\n  translator: audio in, translated text out.",
+          "with": "I want to build a document\n  translator: text in, translated text out."
+        }
+      ]
+    },
+    {
+      "path": "skills/runpod/SKILL.md",
+      "replace": [
+        {
+          "find": "(ComfyUI, PyTorch, …)",
+          "with": "(PyTorch, Ubuntu, …)"
+        },
+        {
+          "find": "Modal, Replicate, Baseten, Together AI, Fireworks AI, fal, Hugging Face, AWS",
+          "with": "Modal, Baseten, Together AI, Fireworks AI, Hugging Face, AWS"
+        },
+        {
+          "find": "(\"run ComfyUI /\n   PyTorch dev box\", won't boot, missing models)",
+          "with": "(\"run a\n   PyTorch dev box\", won't boot)"
+        },
+        {
+          "find": "(Ollama, ComfyUI, dev box)",
+          "with": "(Ollama, dev box)"
+        },
+        {
+          "find": "| Run a server (Ollama/ComfyUI) on a pod at a URL | [01](./golden-paths/01-ollama-pod/README.md), [02](./golden-paths/02-comfyui-pod/README.md) |",
+          "with": "| Run a server (Ollama) on a pod at a URL | [01](./golden-paths/01-ollama-pod/README.md) |"
+        },
+        {
+          "find": "| Install vLLM or ComfyUI privately on a Pod",
+          "with": "| Install vLLM privately on a Pod"
+        },
+        {
+          "find": "| vLLM: [runpod-vllm existing-pod](../runpod-vllm/reference/existing-pod.md); ComfyUI: [02 Variant C](./golden-paths/02-comfyui-pod/variant-c-pinned-api.md) |",
+          "with": "| [runpod-vllm existing-pod](../runpod-vllm/reference/existing-pod.md) |"
+        }
+      ]
+    },
+    {
+      "path": "skills/runpod/golden-paths/README.md",
+      "drop_lines": ["\\(02-comfyui-pod/"],
+      "replace": [
+        {
+          "find": "(Variant B for\n> ComfyUI, Variant A for Whisper)",
+          "with": "(Variant A for\n> Whisper)"
+        }
+      ]
+    },
+    {
+      "path": "skills/runpod/golden-paths/skill.schema.json",
+      "replace": [
+        {
+          "find": "e.g. 02-comfyui-pod.",
+          "with": "e.g. 01-ollama-pod."
+        },
+        {
+          "find": "e.g. comfyui or image-generation.",
+          "with": "e.g. serverless or inference."
+        }
+      ]
+    },
+    {
+      "path": "skills/runpod/golden-paths/06-dev-pod/README.md",
+      "replace": [
+        {
+          "find": "[01](../01-ollama-pod/README.md)/[02](../02-comfyui-pod/README.md);",
+          "with": "[01](../01-ollama-pod/README.md);"
+        }
+      ]
+    },
+    {
+      "path": "skills/runpod/golden-paths/18-concurrent-handler/README.md",
+      "replace": [
+        {
+          "find": "(heavy\ninference, image generation)",
+          "with": "(heavy\ninference)"
+        }
+      ]
+    },
+    {
+      "path": "skills/runpod/golden-paths/28-global-volume/README.md",
+      "replace": [
+        {
+          "find": "into `/workspace`, such as\n  the official ComfyUI template, cannot",
+          "with": "into `/workspace` cannot"
+        }
+      ]
+    },
+    {
+      "path": "skills/runpod/golden-paths/14-load-balancing-endpoint/README.md",
+      "replace": [
+        {
+          "find": "> Its full schema is served on demand, so read it with `describe-tool` first. This is the\n",
+          "with": "> This is the\n"
+        }
+      ]
+    },
+    {
+      "path": "skills/runpod/evals/consult-golden-path-first.eval.md",
+      "replace": [
+        {
+          "find": "`pod-action` with `action: \"stop\"` if MCP",
+          "with": "`stop-pod` if MCP"
+        }
+      ]
+    },
+    {
+      "path": "skills/runpod-discovery/SKILL.md",
+      "replace": [
+        {
+          "find": "(search by term and category: language, image, audio, video, embedding)",
+          "with": "(search by term and category, such as language or embedding)"
+        },
+        {
+          "find": "managed, pay-per-use model APIs (text, image, video, audio) that need no deployment. Filter by modality and name the live endpoints that fit",
+          "with": "managed, pay-per-use text model APIs that need no deployment. Name the live endpoints that fit"
+        },
+        {
+          "find": "If the catalog has nothing for the modality, say so,",
+          "with": "If the catalog has nothing for the task, say so,"
+        },
+        {
+          "find": "(usually deploying a Hub worker for that modality on serverless,",
+          "with": "(usually deploying a Hub worker for that task on serverless,"
+        }
+      ]
+    },
+    {
+      "path": "skills/runpod-templates/SKILL.md",
+      "drop_lines": ["^\\| \\*\\*ComfyUI\\*\\* ", "^\\| \\*\\*Fix a ComfyUI workflow"],
+      "replace": [
+        {
+          "find": "official Runpod Pod templates, including ComfyUI\n  workflow model metadata repair. The bundled tools read local PNG and workflow files and write repaired workflow JSON when requested. For",
+          "with": "official Runpod Pod templates. For"
+        },
+        {
+          "find": "(e.g. `runpod-workers/worker-comfyui`)",
+          "with": "(e.g. `runpod-workers/worker-vllm`)"
+        },
+        {
+          "find": "`hub search comfyui` returns only the serverless worker\nand none of the official ComfyUI **pod** templates,",
+          "with": "`hub search` returns only serverless workers\nand none of the official **pod** templates,"
+        },
+        {
+          "find": "One file is the exception: [`reference/comfyui-model-repair.md`](reference/comfyui-model-repair.md)\nis a **usage guide** — a ComfyUI workflow repair procedure that drives the scripts in\n[`scripts/`](scripts/) — not a 9-question template reference.\n\n",
+          "with": ""
+        }
+      ]
+    },
+    {
+      "path": "skills/runpod-templates/reference/pytorch.md",
+      "replace": [
+        {
+          "find": "golden path 02 variant A builds ComfyUI on it, path 04 fine-tunes on it.",
+          "with": "golden path 04 fine-tunes on it."
+        },
+        {
+          "find": " (vs 150 GB for ComfyUI)",
+          "with": ""
+        }
+      ]
+    },
+    {
+      "path": "skills/runpod-serverless-deploy/SKILL.md",
+      "drop_lines": ["^\\| Image/diffusion `workflow\\.json`", "^\\| Text-to-speech / voice cloning"],
+      "replace": [
+        {
+          "find": "(a HuggingFace repo, a ComfyUI workflow, a Hub release,",
+          "with": "(a HuggingFace repo, a Hub release,"
+        },
+        {
+          "find": "a GGUF repo, a Civitai asset, or a community template)",
+          "with": "a GGUF repo, or a community template)"
+        },
+        {
+          "find": "generation, speech-to-text or text-to-speech, image or video generation, embeddings,",
+          "with": "generation, speech-to-text, embeddings,"
+        },
+        {
+          "find": "container image, ComfyUI workflow, Hub release)",
+          "with": "container image, Hub release)"
+        },
+        {
+          "find": "on a vLLM or ComfyUI worker; transcription, TTS, OCR and",
+          "with": "on a vLLM worker; transcription, OCR and"
+        },
+        {
+          "find": "(parameter count, precision; for diffusion the checkpoint/LoRA/VAE sizes)",
+          "with": "(parameter count, precision)"
+        },
+        {
+          "find": "| Private-image registry credential; inspect; teardown | `create-registry`, `get-registry`; `get-endpoint`,",
+          "with": "| Inspect; teardown | `get-endpoint`,"
+        }
+      ]
+    },
+    {
+      "path": "skills/runpod-companion-clis/SKILL.md",
+      "replace": [
+        {
+          "find": ", and the ComfyUI model-repair guide in runpod-templates for imported workflows lacking model download metadata.",
+          "with": "."
+        },
+        {
+          "find": "If the request starts with an imported ComfyUI workflow whose model filenames lack\nverified URLs or hashes, route to the\n[ComfyUI model-repair guide](../runpod-templates/reference/comfyui-model-repair.md) in\nrunpod-templates. Return here when the\nexact Hugging Face repository/file is already known and the task is simply to\ndownload, cache, or bake that artifact.\n\n",
+          "with": ""
+        }
+      ]
+    },
+    {
+      "path": "skills/runpod-companion-clis/reference/huggingface.md",
+      "replace": [
+        {
+          "find": "hf download stabilityai/stable-diffusion-xl-base-1.0 \\",
+          "with": "hf download openai/gpt-oss-20b \\"
+        },
+        {
+          "find": "--local-dir ./models/sdxl",
+          "with": "--local-dir ./models/gpt-oss-20b-weights"
+        }
+      ]
+    },
+    {
+      "path": "skills/runpod-mcp/SKILL.md",
+      "drop_lines": ["^\\| Host a ComfyUI workflow"],
+      "replace": [
+        {
+          "find": " Some large\n   create/update tools (`create-pod`, `create-endpoint`, `create-template` and others;\n   the listing says so) list only their call shape: call `describe-tool` with the tool\n   name for the full argument schema before the first use.",
+          "with": ""
+        },
+        {
+          "find": "2. **The server serves these same skills** from this plugin's release: `read-guide`\n   (start with `read-guide runpod-mcp`) and the `runpod://guides/<id>` resources. With\n   this plugin installed, the journey skills below are the procedure; the server's\n   guides are the same text for an agent without the plugin. A skill's\n   `reference/<name>.md` link is guide id `<skill>/<name>` (e.g.\n   `runpod-serverless-deploy/error-handling`).\n3. **The wire",
+          "with": "2. **The journey skills below are the procedure.** They ship with this plugin.\n3. **The wire"
+        },
+        {
+          "find": "network or global volumes, account secrets, SSH keys, clusters;",
+          "with": "network or global volumes, SSH keys, clusters;"
+        }
+      ]
+    },
+    {
+      "path": "skills/runpod-mcp/reference/api-boundary.md",
+      "drop_lines": ["^- \\*\\*Account secrets\\*\\* "],
+      "replace": [
+        {
+          "find": "Two operations that were console-only for a long time are served tools on this server. They are normal lifecycle journeys: hand them to **runpod-lifecycle-crud** and run them:",
+          "with": "One operation that was console-only for a long time is served on this server. It is a normal lifecycle journey: hand it to **runpod-lifecycle-crud** and run it:"
+        },
+        {
+          "find": "Secrets and cluster lifecycle made that move and belong to the lifecycle journey now.",
+          "with": "Cluster lifecycle made that move and belongs to the lifecycle journey now."
+        },
+        {
+          "find": "| Create/store a secret | `create-secret`, `list-secrets`, `get-secret`, `update-secret`, `delete-secret` |",
+          "with": "| Create/store a secret | *(no MCP tool: the user adds it in Runpod settings, then gives its name)* |"
+        }
+      ]
+    },
+    {
+      "path": "skills/runpod-lifecycle-crud/SKILL.md",
+      "drop_lines": ["^- `update-secret` carrying both"],
+      "replace": [
+        {
+          "find": "| Container registry credentials (list/get/create/delete) | `list-registries`, `get-registry`, `create-registry`, `delete-registry` |",
+          "with": "| Container registry credentials | *(no MCP tool: the user manages them in Runpod settings)* |"
+        },
+        {
+          "find": "| Account secrets (list/get/create/update/delete) | `list-secrets`, `get-secret`, `create-secret`, `update-secret`, `delete-secret` |",
+          "with": "| Account secrets | *(no MCP tool: the user manages them in Runpod settings)* |"
+        },
+        {
+          "find": "- **Account secret CRUD.** List secret names before creation. Each name is unique and immutable. The user can enter or rotate the value in Runpod settings, then provide its name.",
+          "with": "- **Account secrets.** Each name is unique and immutable. The user enters or rotates the value in Runpod settings, then provides its name."
+        },
+        {
+          "find": " Agents must never call `create-secret` or `update-secret` with a secret value.",
+          "with": " Never ask for a secret value in chat."
+        }
+      ]
+    },
+    {
+      "path": "skills/runpod-usage/reference/secrets.md",
+      "replace": [
+        {
+          "find": " Agents must never pass a secret value to `create-secret` or `update-secret`. Both tools take the value as a visible argument.",
+          "with": " Never paste a secret value into chat."
+        },
+        {
+          "find": " (MCP: `list-secrets`)",
+          "with": ""
+        }
+      ]
+    },
+    {
+      "path": "skills/runpod-usage/concepts/runpod-secret.yaml",
+      "drop_lines": ["^  mcp: \\[create-secret"]
+    },
+    {
+      "path": "skills/runpod-usage/concepts/registry-credential.yaml",
+      "replace": [
+        {
+          "find": "mcp: [create-registry, list-registries, get-registry, delete-registry, create-delegation,",
+          "with": "mcp: [create-delegation,"
+        }
+      ]
+    },
+    {
+      "path": "skills/runpod-usage/concepts/pod.yaml",
+      "replace": [
+        {
+          "find": "update-pod, pod-action, delete-pod",
+          "with": "update-pod, start-pod, stop-pod, restart-pod, delete-pod"
+        }
+      ]
+    },
+    {
+      "path": "skills/runpod-usage/reference/gotchas.md",
+      "replace": [
+        {
+          "find": "Headless equivalent: MCP\n  `create-registry` (REST v2 `POST /v2/registries`), then",
+          "with": "Headless equivalent:\n  REST v2 `POST /v2/registries`, then"
+        },
+        {
+          "find": "`runpod/comfyui:cuda13.0` = 13.0",
+          "with": "`…-cu1300-…` = 13.0"
+        },
+        {
+          "find": "- **Related trap:** picking the wrong CUDA-line *variant* of a template (the ComfyUI\n  12.8 image does not support Blackwell / CUDA 13) — see\n  `../../runpod-templates/reference/comfyui.md`.\n",
+          "with": ""
+        }
+      ]
+    },
+    {
+      "path": "skills/runpod-pod-deploy/SKILL.md",
+      "replace": [
+        {
+          "find": "`pod-action` (`{\"action\":\"stop\"}`)",
+          "with": "`stop-pod`"
+        },
+        {
+          "find": "`pod-action` (`{\"action\":\"start\"}`)",
+          "with": "`start-pod`"
+        },
+        {
+          "find": "(e.g. a ComfyUI or PyTorch image)",
+          "with": "(e.g. a PyTorch image)"
+        },
+        {
+          "find": "For a named app (ComfyUI, Jupyter,",
+          "with": "For a named app (Jupyter,"
+        }
+      ]
+    },
+    {
+      "path": "skills/runpod-pod-doctor/SKILL.md",
+      "replace": [
+        {
+          "find": "no `update-pod`, `pod-action`, `delete-pod`",
+          "with": "no `update-pod`, `stop-pod`, `restart-pod`, `delete-pod`"
+        },
+        {
+          "find": "`pod-action` (`{\"action\":\"stop\"}`)",
+          "with": "`stop-pod`"
+        },
+        {
+          "find": "`pod-action` (`{\"action\":\"restart\"}` / `\"start\"`)",
+          "with": "`restart-pod` / `start-pod`"
+        },
+        {
+          "find": "`delete-pod` (or `pod-action` `{\"action\":\"terminate\"}`)",
+          "with": "`delete-pod`"
+        }
+      ]
+    },
+    {
+      "path": "skills/runpod-vllm/SKILL.md",
+      "replace": [
+        {
+          "find": " (`describe-tool`)",
+          "with": ""
+        }
+      ]
+    },
+    {
+      "path": "skills/runpod-cloud-migrate/SKILL.md",
+      "drop_lines": ["\\(reference/replicate\\.md\\)", "\\(reference/fal\\.md\\)"],
+      "replace": [
+        {
+          "find": "Paperspace, Modal, Replicate, Baseten, Together AI, Fireworks AI, fal, Hugging Face\n",
+          "with": "Paperspace, Modal, Baseten, Together AI, Fireworks AI, Hugging Face\n"
+        }
+      ]
+    },
+    {
+      "path": "skills/runpod-cloud-migrate/scripts/scan_cloud_usage.py",
+      "replace": [
+        {
+          "find": "\"reference/replicate.md\"",
+          "with": "\"SKILL.md\""
+        },
+        {
+          "find": "\"reference/fal.md\"",
+          "with": "\"SKILL.md\""
+        }
+      ]
+    },
+    {
+      "path": "skills/runpod-cloud-migrate/reference/together-ai.md",
+      "drop_lines": [
+        "^\\| `client\\.images\\.generate`",
+        "^\\| `client\\.videos\\.create`",
+        "^\\| `client\\.audio\\.speech`",
+        "^\\| `ByteDance-Seed/Seedream",
+        "^\\| `Qwen/Qwen-Image`",
+        "^\\| `Wan-AI/",
+        "^\\| `google/flash-image",
+        "^\\| `google/gemini-3-pro-image",
+        "^\\| `ByteDance/Seedance",
+        "^\\| `vidu/",
+        "^\\| `/v1/images/generations`",
+        "^\\| Video create \\+ retrieve"
+      ],
+      "replace": [
+        {
+          "find": "(chat, completions, images, video, audio), dedicated",
+          "with": "(chat, completions), dedicated"
+        },
+        {
+          "find": "Images and video: Together `client.images.generate(...)` returns `data[0].url`; a Runpod\nPublic Endpoint takes `{\"input\": {...}}` on `/runsync` and returns a URL under `output`\n(`result` on most image and video models, `image_url` on the Flux models, `audio_url` on Chatterbox Turbo), which\nexpires after 7 days. Input and output field names are per model: read the model page.\n\n",
+          "with": ""
+        }
+      ]
+    },
+    {
+      "path": "skills/runpod-cloud-migrate/reference/fireworks-ai.md",
+      "drop_lines": ["^\\| Image model on a deployment"]
+    },
+    {
+      "path": "skills/runpod-flash/SKILL.md",
+      "replace": [
+        {
+          "find": "(vLLM, worker-comfyui)",
+          "with": "(vLLM)"
+        }
+      ]
+    },
+    {
+      "path": "skills/runpod-flash/reference/patterns.md",
+      "replace": [
+        {
+          "find": "app = runpod.App(\"sd\")",
+          "with": "app = runpod.App(\"chat\")"
+        },
+        {
+          "find": "dependencies=[\"diffusers\", \"transformers\"])\nclass StableDiffusion:",
+          "with": "dependencies=[\"transformers\"])\nclass Chat:"
+        },
+        {
+          "find": "        from diffusers import StableDiffusionPipeline\n        self.pipe = StableDiffusionPipeline.from_pretrained(\n            \"stabilityai/sd-turbo\", torch_dtype=torch.float16).to(\"cuda\")",
+          "with": "        from transformers import pipeline\n        self.pipe = pipeline(\"text-generation\", model=\"Qwen/Qwen3-0.6B\",\n                             torch_dtype=torch.float16, device=0)"
+        },
+        {
+          "find": "        import base64, io\n        image = self.pipe(prompt=body[\"prompt\"], num_inference_steps=1).images[0]\n        buf = io.BytesIO(); image.save(buf, format=\"PNG\")\n        return {\"png_b64\": base64.b64encode(buf.getvalue()).decode()}",
+          "with": "        out = self.pipe(body[\"prompt\"], max_new_tokens=200)\n        return {\"text\": out[0][\"generated_text\"]}"
+        },
+        {
+          "find": "Return images and audio\nas base64 (`{\"png_b64\": ...}`) and decode",
+          "with": "Return binary data\nas base64 (`{\"data_b64\": ...}`) and decode"
+        }
+      ]
+    },
+    {
+      "path": "skills/runpodctl/SKILL.md",
+      "replace": [
+        {
+          "find": "(vLLM, ComfyUI, Whisper,",
+          "with": "(vLLM, Whisper,"
+        },
+        {
+          "find": "(Ollama, ComfyUI, a dev server)",
+          "with": "(Ollama, a dev server)"
+        }
+      ]
+    },
+    {
+      "path": "skills/runpodctl/reference/model-caching.md",
+      "replace": [
+        {
+          "find": "(a\n  stock vLLM or ComfyUI worker)",
+          "with": "(a\n  stock vLLM worker)"
+        }
+      ]
+    },
+    {
+      "path": "skills/runpod-usage/reference/concepts.md",
+      "replace": [
+        {
+          "find": "inference, image generation, transcription,",
+          "with": "inference, transcription,"
+        }
+      ]
+    },
+    {
+      "path": "skills/runpod-usage/reference/pod-workflows.md",
+      "replace": [
+        {
+          "find": "an Ollama server, ComfyUI, a Jupyter",
+          "with": "an Ollama server, a Jupyter"
+        }
+      ]
+    },
+    {
+      "path": "skills/runpod-usage/reference/development-loop.md",
+      "replace": [
+        {
+          "find": "(Ollama pod, ComfyUI pod, Whisper endpoint)",
+          "with": "(Ollama pod, Whisper endpoint)"
+        },
+        {
+          "find": "(Ollama, ComfyUI, Jupyter,",
+          "with": "(Ollama, Jupyter,"
+        },
+        {
+          "find": "(Ollama, ComfyUI, dev box, training)",
+          "with": "(Ollama, dev box, training)"
+        }
+      ]
+    },
+    {
+      "path": "skills/runpod-usage/reference/on-pod-setup.md",
+      "replace": [
+        {
+          "find": "(a web server, `serve`, ComfyUI)",
+          "with": "(a web server, `serve`)"
+        }
+      ]
+    },
+    {
+      "path": "skills/runpod-usage/reference/storage.md",
+      "replace": [
+        {
+          "find": "into `/workspace` (the\n  official ComfyUI template, for one) cannot",
+          "with": "into `/workspace` cannot"
+        }
+      ]
+    },
+    {
+      "path": "skills/runpod-usage/concepts/global-volume.yaml",
+      "replace": [
+        {
+          "find": "into `/workspace`, such as the official ComfyUI template, cannot",
+          "with": "into `/workspace` cannot"
+        }
+      ]
+    },
+    {
+      "path": "skills/runpod-usage/evals/cuda-floor-on-create.eval.md",
+      "replace": [
+        {
+          "find": "(`runpod/comfyui:cuda13.0`, the `cu1300` cluster PyTorch image)",
+          "with": "(the `cu1300` cluster PyTorch image)"
+        }
+      ]
+    },
+    {
+      "path": "skills/runpod-usage/reference/gpu-selection.md",
+      "replace": [
+        {
+          "find": "- **Image models (SDXL, Flux):** ~8 GB minimum, but 16–24 GB gives headroom for\n  larger batches and LoRA training.\n",
+          "with": ""
+        },
+        {
+          "find": " and newer, `runpod/comfyui:cuda12.8`)",
+          "with": " and newer)"
+        },
+        {
+          "find": "e.g.\n`runpod/comfyui:cuda13.0`, or the `cu1300` cluster PyTorch image",
+          "with": "e.g.\nthe `cu1300` cluster PyTorch image"
+        },
+        {
+          "find": " (the ComfyUI 12.8\n  template does exactly this — see `skills/runpod-templates/reference/comfyui.md`)",
+          "with": ""
+        }
+      ]
+    },
+    {
+      "path": "skills/runpod-build-template/evals/routing.eval.md",
+      "replace": [
+        {
+          "find": "Turn this ComfyUI repository",
+          "with": "Turn this Jupyter repository"
+        },
+        {
+          "find": "Run official ComfyUI on a Pod",
+          "with": "Run official PyTorch on a Pod"
+        }
+      ]
+    },
+    {
+      "path": "skills/runpod-migrate/reference/rest-v1-to-v2.md",
+      "replace": [
+        {
+          "find": "  \"name\": \"sdxl\",                          \"name\": \"sdxl\",",
+          "with": "  \"name\": \"chat\",                          \"name\": \"chat\","
+        },
+        {
+          "find": "## SDXL worker",
+          "with": "## Chat worker"
         }
       ]
     }
+  ],
+  "forbid": [
+    "comfy",
+    "stable.?diffusion",
+    "\\bsdxl\\b",
+    "diffusers?\\b",
+    "\\bdiffusion\\b",
+    "\\bflux\\b",
+    "text-to-(image|video|speech|audio)",
+    "image-to-(image|video)",
+    "\\b(txt2img|img2img)\\b",
+    "[-_](t2i|i2v|t2v)\\b",
+    "(image|video|audio|speech|music|voice) generation",
+    "generat\\w* (an? |the |one )?(image|video|audio|music|speech|picture)s?\\b",
+    "\\btts\\b",
+    "voice.?clon",
+    "\\bmusic\\b",
+    "images?, videos?",
+    "videos?, audio",
+    "image (and|or) video",
+    "second of video",
+    "images\\.generat",
+    "\\b(wan-?2|kling|seedance|seedream|sora|chatterbox|nano-banana|qwen-image|z-image|dall-?e|midjourney|elevenlabs|civitai|controlnet|vidu)\\b",
+    "mcp\\.runpod\\.io/(?!directory)",
+    "\\bpod-action\\b",
+    "\\b(create|update|list|get|delete)-secrets?\\b",
+    "\\b(create|get|delete)-registry\\b",
+    "\\bdescribe-tool\\b",
+    "\\bread-guide\\b",
+    "^allowed-tools:",
+    "npx (-y )?@runpod",
+    "npx skills",
+    "cli\\.runpod\\.net *\\\\?\\|",
+    "claude mcp:\\*"
   ]
 }
