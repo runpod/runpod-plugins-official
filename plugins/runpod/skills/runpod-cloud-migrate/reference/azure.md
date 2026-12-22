@@ -112,7 +112,7 @@ check `runpodctl pod create --help` and `runpodctl serverless create --help`
 
 ## Code translation
 
-Scoring script to handler:
+Translate the scoring script using a trusted model artifact. Verify its source and digest before loading a TorchScript archive. The `.eval()` method selects inference mode.
 
 ```python
 # Azure: score.py

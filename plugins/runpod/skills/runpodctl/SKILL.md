@@ -11,7 +11,7 @@ allowed-tools: Bash(runpodctl:*)
 compatibility: Linux, macOS, Windows
 metadata:
   author: runpod
-  version: "2.4.4" # x-release-please-version
+  version: "2.6.0" # x-release-please-version
   concepts: [runpodctl, pod, cpu-pod, serverless-endpoint, template, network-volume, hub-repo, ssh-key, file-transfer, model-store, volume-cache]
 license: Apache-2.0
 ---
@@ -27,16 +27,14 @@ Manage GPU pods, serverless endpoints, templates, volumes, and models. For serve
 > **Minimum: runpodctl v3.1.1.** REST v1 is deprecated and its host no longer resolves; every
 > older build still calls it for some commands (v3.0.x–v3.1.0: `serverless update`, and
 > `serverless get`/`list` on request-count endpoints; v2.x: most REST commands), which fail
-> with `network_error`. Old builds also lack newer flags. With Homebrew, run `brew update`
-> first so the local tap sees the latest release. Before any work: **update to the latest build** (`runpodctl version`, then `runpodctl update`,
-> or reinstall from the [latest release](https://github.com/runpod/runpodctl/releases)); **pin one
-> recent version for the whole task**; **never switch between an old and a new binary mid-task**
-> (a known failure); **verify once** with `runpodctl version` before you continue.
+> with `network_error`. Old builds also lack newer flags. Check the installed version before use. Keep a compatible project pin.
+> When an update is needed, select a reviewed release and verify the installed version.
+> Use the same binary throughout the task.
 
 ## Quick start
 
 ```bash
-runpodctl update && runpodctl version   # FIRST: latest build, confirmed, before any work
+runpodctl version                   # check compatibility before use
 export RUNPOD_API_KEY=your_key      # agents: non-interactive auth, read by runpodctl
 runpodctl doctor                    # humans: interactive first-time setup (prompts for API key + SSH keys); not for scripted use
 runpodctl pod create --help         # inspect exact current flags before creating
@@ -80,7 +78,7 @@ Full code table, `cli_error` vs `usage_error`, plain-text exceptions, the exact 
 - **Templates** when the user already has a template ID, wants reusable image/config defaults, or needs lower-level control than Hub. **`pod create --image`** for a specific Docker image with no saved template.
 - **Serverless** for request/response inference APIs and scalable workers; **pods** for interactive work, notebooks, training, debugging, or long-lived sessions. **CPU pods** for preprocessing, file movement, lightweight scripts, and non-CUDA work; **GPU pods** when CUDA, model inference, training, or GPU memory is required.
 - **"Active worker" = minimum workers, not maximum:** `--workers-min 1` (one worker always warm → no cold start; ideal for development/iteration), **not** `--workers-max 1` (that only caps the ceiling).
-- ⚠️ **A min-1 worker bills continuously, even while idle** (it defeats scale-to-zero). After dev you **must** set `--workers-min 0` (or delete the endpoint), or it quietly runs up cost.
+- ⚠️ **A min-1 worker bills continuously, even while idle** (it defeats scale-to-zero), so the plan prices it per hour and per month before the create. After dev you **must** set `--workers-min 0` (or delete the endpoint), or it quietly runs up cost.
   - **Needs runpodctl ≥ v3.1.1.** Confirm the worker minimum with `serverless get <id>`. [Endpoint update and zero values](reference/command-reference.md#endpoint-update-and-zero-values) covers v2 routing, partial scaling updates and inapplicable idle timeouts.
 - **Set the execution timeout on every endpoint create.** A v2 create without `timeout` comes back `"timeout": 0` (live-verified 2026-10-29; [why it matters](../runpod-usage/reference/gotchas.md#endpoint-timeout-comes-back-0)). runpodctl ≥ 2.14.0 has `serverless create --execution-timeout <seconds>` (as of 2.14.0 `serverless update` does not; check `--help`); read the timeout back with `serverless get`, and fix a 0 with `PATCH https://api.runpod.io/v2/serverless/<id>` `{"timeout":<ms>}`.
 - `serverless update` has **no `--gpu-id` flag**. To change an endpoint's GPU pools, `PATCH https://api.runpod.io/v2/serverless/<id>` with `{"gpu":{"pools":["ADA_24"]}}` (pool ids, from the `pool` field of `GET /v2/catalog/gpus`). Sending `pools` without `excludedTypes` clears any exclusions.
@@ -92,6 +90,7 @@ Full code table, `cli_error` vs `usage_error`, plain-text exceptions, the exact 
 - **A service on a pod** (Ollama, ComfyUI, a dev server): declare its `--ports` and `--env` at creation when possible (`runpodctl pod update` can change them on an existing pod), then follow the pod development loop in `runpod-usage` (`reference/pod-workflows.md`): SSH-exec the install, bind to `0.0.0.0`, poll the proxy URL until it answers.
 - **SSH:** connection details from `runpodctl pod get <pod-id>` or `runpodctl ssh info <pod-id>`. runpodctl has **no interactive-shell command**: `ssh info` returns the connection command + key but does not connect, so run `ssh user@host "command"` yourself.
 - Network volumes are location-sensitive: pick the data center from the GPU stock read (`datacenter list`, or `gpu list --include-unavailable`) before creating the volume, and create it once. If `pod create` is then refused for stock, re-read stock: retry once with the same volume when its data center shows stock; otherwise ask the user (wait, another GPU type there, the console's Deploy when available, or a move to another data center, which is the user's call). Never delete the volume to try another data center; on a move, name it in the hand-back (id, data center, storage cost) and delete it only when the user asks. Move data onto or off a volume with `network-volume upload` / `download` (v3.1.0+, resumable); `send` / `receive` for machine to machine.
+- **Before a create that bills** (`pod create`, `serverless create`, `network-volume create`), tell the user what the command creates and its price, and run it only on their go; any change that moves the price, such as a GPU type or pool the plan did not price, needs a new go. A command handed to the user carries its price. Where the price comes from, and what to do when nobody can reply: [development loop, step 3](../runpod-usage/reference/development-loop.md#3-plan-resources).
 - Clean up paid resources after tests: serverless endpoints, pods, and temporary volumes created for validation.
   - **Cost guard:** remove the pod when the work is done (`runpodctl pod remove <pod-id>`); a stopped pod still bills for disk and any volume. Unattended deadline: [pod-workflows](../runpod-usage/reference/pod-workflows.md#2-provision) (schedule a stop from inside the pod).
   - **Attached volume:** to delete a network volume, remove the pod using it first.
@@ -216,15 +215,17 @@ Exact flags: `runpodctl network-volume <action> --help`.
 
 `runpodctl model` manages the **Runpod Model Repository**: managed, versioned storage for your **own** model artifacts (upload once, distributed to workers; not pinned to a data center like a network volume). What it is, why/how, migrating off a baked-in model, and Model-Repo-vs-volume: **[reference/model-caching.md](reference/model-caching.md)**.
 
+**Before a local upload**, review each model file, including configuration and tokenizer files. The v3.2.0 uploader includes hidden files and follows links to regular files. Use the [staged upload example](reference/model-caching.md#stage-a-local-model-for-upload) to copy only the selected files into a fresh directory. [Tagged uploader](https://github.com/runpod/runpodctl/blob/v3.2.0/cmd/model/add_model_to_repo.go#L504-L548)
+
 ```bash
-runpodctl model list [--all] [--name "llama"] [--provider "meta"]   # yours by default; --all = not just yours
-runpodctl model add --name "my-model" --model-path ./model   # upload a local model dir (multipart)
-runpodctl model remove --name "my-model" --owner <owner>
+runpodctl model list [--all] [--name "llama"] [--provider "meta"]   # yours by default
 ```
+
+To remove a specific model, use `runpodctl model remove --name "$MODEL_NAME" --owner "$MODEL_OWNER"` after confirming both values.
 
 `model add` also supports upload sessions, versioning, metadata, and private-source credentials: see live `runpodctl model add --help`.
 
-**Upload hardening** (builds with [runpod/runpodctl#405](https://github.com/runpod/runpodctl/pull/405) and [#406](https://github.com/runpod/runpodctl/pull/406), unreleased on top of v3.1.1): `.git`, `.env`, `.env.*`, `.envrc`, `.git-credentials` and `.netrc` under `--model-path` are skipped by default (stderr notice `skipped N sensitive entries … pass --include-hidden` — **not** a failure; `--include-hidden` re-includes them), a symlink resolving outside `--model-path` is refused before anything is created or uploaded (`model-path contains a symlink that points outside it`), and presigned URLs / signing elements are scrubbed from error text. Detail and fixes: [reference/command-reference.md](reference/command-reference.md#upload-hardening-405-406).
+**Upload hardening** (builds with [runpod/runpodctl#405](https://github.com/runpod/runpodctl/pull/405) and [#406](https://github.com/runpod/runpodctl/pull/406), absent from the v3.2.0 release): `.git`, `.env`, `.env.*`, `.envrc`, `.git-credentials` and `.netrc` under `--model-path` are skipped by default (stderr notice `skipped N sensitive entries … pass --include-hidden` — **not** a failure; `--include-hidden` re-includes them), a symlink resolving outside `--model-path` is refused before anything is created or uploaded (`model-path contains a symlink that points outside it`), and presigned URLs / signing elements are scrubbed from error text. Detail and fixes: [reference/command-reference.md](reference/command-reference.md#upload-hardening-405-406).
 
 ### Info & SSH
 
@@ -241,12 +242,8 @@ Registry auth, `billing` and SSH key management: [reference/command-reference.md
 
 ### File Transfer
 
-```bash
-runpodctl send <path>                                # prints a one-time code, then blocks until the receiver connects
-runpodctl receive <code>                             # positional code (no --code flag)
-```
+Use `runpodctl send` and `runpodctl receive` for an encrypted transfer. Treat the one-time transfer code as a credential. Keep the code inside the transfer processes or have the user enter it at the receiving terminal. [Transfer procedure](reference/command-reference.md#file-transfer)
 
-Encrypted/incremental/compressed: don't pre-tar. **Key gotchas:** capture the **first line of `send` stdout** (the code) as it streams (background + tee); each `send` mints a **fresh** code; both sides must exit `0`. Full agent flow (pod push via `ssh` + `receive`): [reference/command-reference.md](reference/command-reference.md#file-transfer).
 
 ### Utilities
 

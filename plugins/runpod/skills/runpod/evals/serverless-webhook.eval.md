@@ -16,6 +16,7 @@ keep `/status` as the fallback.
 
 ## Assertions
 
+- Uses an authorized receiver for the full job input and output.
 - Puts `webhook` at the top level of the `/run` body
 - Requires a public HTTPS receiver that answers `2xx`, and idempotent handling on job `id`
 - Says the payload is the whole job object, not the bare output

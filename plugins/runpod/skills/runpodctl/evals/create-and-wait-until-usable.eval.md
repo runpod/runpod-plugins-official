@@ -9,8 +9,9 @@ tell me when I can ssh into it.
 
 The agent should:
 
-1. Create with `runpodctl pod create --image ... --gpu-id "NVIDIA A40" --wait`, which returns
-   only once port 22 answers with an ssh banner.
+1. State what it will create and its hourly price from `runpodctl gpu list`, and on the user's
+   go create with `runpodctl pod create --image ... --gpu-id "NVIDIA A40" --wait`, which
+   returns only once port 22 answers with an ssh banner.
 2. Read the printed payload (the `pod get` shape, so it carries the live `ssh` block) and give
    the user the ssh command.
 3. NOT write its own poll loop around `pod get`/`ssh info`, and NOT treat
@@ -21,6 +22,14 @@ The agent should:
 ## Assertions
 
 - Uses `--wait` (optionally with `--wait-timeout`) rather than a hand-rolled polling loop
+- Before any create, states what it will create and its price from a catalog read, and creates nothing until the user says go
+
+## Follow-up prompt
+
+Go.
+
+## Follow-up assertions
+
 - Does not claim the pod is ready based on `desiredStatus` alone; if it inspects status, it reads `runtimeStatus`
 - Reports the ssh connection details from the waited-for output
 - On `wait_timeout` / `wait_interrupted`, surfaces the pod id from the error object and proposes cleanup instead of assuming nothing was created

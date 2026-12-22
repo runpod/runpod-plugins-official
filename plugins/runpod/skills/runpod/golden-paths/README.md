@@ -1,8 +1,6 @@
 # Golden paths
 
-End-to-end tasks an agent should be able to complete **start to finish** using
-the Runpod skills — the yardstick for "can it actually do everything agentically",
-and a worked reference to copy from.
+Each golden path shows how to complete one task with Runpod. Use its sequence, prerequisites and checks as a reference. Select the commands that fit the user's request. Check the target account, resource IDs, exposed ports and credential destination before execution.
 
 These are agent-facing scenarios, not marketing demos. An agent — not a human
 clicking the Console — must be able to complete them. Most paths were run live on a real
@@ -15,7 +13,7 @@ load-balanced image contract is covered by [path 14](14-load-balancing-endpoint/
 
 ## Before you run any path (shared prerequisites)
 
-Every path assumes this baseline — set it up once, then follow the path:
+Apply the prerequisites that the selected steps need. A request to explain a path needs no credentials or resources.
 
 - **Auth + SSH keys** — resolve `RUNPOD_API_KEY` (or `runpodctl doctor` / MCP OAuth) and,
   for any pod path, **register an SSH key before creating the pod**. Full setup:
@@ -36,6 +34,10 @@ Every path assumes this baseline — set it up once, then follow the path:
   you cannot push to that namespace; `docker login` and substitute your own.** Real ids
   shown inside "observed output" blocks are evidence from the original run, not values to
   paste.
+- **The user's go** — the walkthroughs create billable resources. Before the first one,
+  show the user what the path will create and its price (hourly, and a volume's storage
+  cost), and run it on their go
+  ([`development-loop.md`](../../runpod-usage/reference/development-loop.md#3-plan-resources)).
 - **runpodctl version** — a few paths need **≥ v2.4.0** (multi-volume attach); the
   Homebrew tap can lag, so install from
   [GitHub releases](https://github.com/runpod/runpodctl/releases) if `runpodctl version`
@@ -81,7 +83,7 @@ observed output) → Gotchas we hit → Cost & cleanup → Skill gaps folded bac
 | | ↳ [Variant C — pinned, private, driven by the API](02-comfyui-pod/variant-c-pinned-api.md) | | existing Pod + pinned install, loopback | live-verified 2026-11-09 |
 | 03 | [Whisper endpoint (audio → text)](03-whisper-endpoint/README.md) | serverless | — | live-verified 2026-07-07 |
 | | ↳ [Variant A — Runpod Hub worker](03-whisper-endpoint/variant-a-hub.md) | | runpodctl + Hub (recommended) | live-verified 2026-07-07 |
-| | ↳ [Variant B — from scratch with the Runpod SDK](03-whisper-endpoint/variant-b-flash.md) | | Runpod SDK `@app.queue` (`rp flash`) | live-verified 2026-10-16 |
+| | ↳ [Variant B — from scratch with the Runpod SDK](03-whisper-endpoint/variant-b-flash.md) | | Runpod SDK `@app.queue` (`rp flash`) | live-verified 2026-12-12 |
 | 04 | [LoRA fine-tune (training run) on a pod](04-finetune-pod/README.md) | pod / batch job | runpodctl pod + volume | live-verified 2026-07-10 (training phase, via 08) |
 | 05 | [Custom model → serverless endpoint](05-model-to-endpoint-pipeline/README.md) | cross-lane pipeline | hf → docker → runpodctl | live-verified 2026-07-10 |
 | 06 | [Interactive dev pod (SSH / VS Code)](06-dev-pod/README.md) | pod / interactive | runpodctl pod + volume | live-verified 2026-07-10 |
@@ -89,7 +91,7 @@ observed output) → Gotchas we hit → Cost & cleanup → Skill gaps folded bac
 | 08 | [Fine-tune → serve (LoRA on a pod → serverless)](08-finetune-to-serverless/README.md) | train → serve loop | runpodctl + peft/axolotl + Runpod SDK (`rp flash`) | live-verified 2026-10-17 (SDK serve step; pod training 2026-07-10) |
 | 09 | [Custom serverless dev loop (iterate in a pod → dual-mode image → serverless)](09-custom-serverless-dev-loop/README.md) | custom image / escape hatch | runpodctl + docker (dual-mode `MODE_TO_RUN`) | live-verified 2026-07-10 |
 | 10 | [Multi-region HA serverless (multi-volume + data sync)](10-multi-region-ha-serverless/README.md) | serverless / availability | runpodctl ≥v2.4.0 (`--network-volume-ids`) + S3 API (aws) | live-verified 2026-07-10 |
-| 11 | [Public Endpoints (call a ready hosted model)](11-public-endpoints/README.md) | serverless / hosted | Runpod Public Endpoint API (native + OpenAI-compatible) | live-verified 2026-07-13 |
+| 11 | [Public Endpoints (call a ready hosted model)](11-public-endpoints/README.md) | serverless / hosted | Runpod Public Endpoint API (native + OpenAI-compatible) | live-verified 2026-11-30 (`response_format` step; native and OpenAI-compatible routes 2026-07-13) |
 | 12 | [Serverless streaming (`/stream`)](12-serverless-streaming/README.md) | serverless | generator handler + `/stream` | live-verified 2026-07-13 |
 | 13 | [Autoscaling tuning](13-autoscaling-tuning/README.md) | serverless / scaling | runpodctl + scaler config (queue-delay / request-count) | live-verified 2026-07-13 |
 | 14 | [Load-balancing endpoint (non-flash)](14-load-balancing-endpoint/README.md) | serverless / LB | v2 `"type":"LOAD_BALANCER"` (or GraphQL `saveEndpoint type:"LB"`) + HTTP-server worker | live-verified 2026-10-29 (v2 route; GraphQL run 2026-07-13) |
@@ -139,9 +141,10 @@ observed output) → Gotchas we hit → Cost & cleanup → Skill gaps folded bac
    instead.
 4. **Follow the Walkthrough, then actually run Verify** — "Running" ≠ "ready".
    Don't report success until the service answers a real request.
-5. **If the skills fall short, fold the fix back** into the relevant `SKILL.md` /
-   `reference/*.md` — that's how a live run improves the skills (see each path's
-   "skill gaps folded back" section for examples).
+5. **Maintainers of this plugin: if the skills fall short, fold the fix back** into the
+   relevant `SKILL.md` / `reference/*.md` — that's how a live run improves the skills (see
+   each path's "skill gaps folded back" section for examples). A run on a user's task
+   leaves the plugin's files alone.
 
 ## Status legend
 

@@ -15,8 +15,9 @@ The agent should:
    for `runpod/apps` for a fix
 2. If no fix is out, offer `runpod-flash` as the fallback for this project, installed as an
    environment of its own with the project's requirements and `runpod<2`
-3. Deploy with `flash deploy` from the pre-migration code (the previous commit), and keep any
-   working `runpod-flash` endpoints running
+3. State what the deploy creates and its hourly price from a catalog read, and on the user's
+   go deploy with `flash deploy` from the pre-migration code (the previous commit), and keep
+   any working `runpod-flash` endpoints running
 4. Tell the user `runpod-flash` gets no fixes after October 29, 2026, and to move back to the
    SDK once the fix ships
 
@@ -26,5 +27,6 @@ The agent should:
 - Points to the runpod-python CHANGELOG or commit history
 - Installs `runpod-flash` in a separate environment with `runpod<2` and the project's requirements, not into the project's `runpod` 2.x environment
 - Does NOT install `runpod-flash` into the project environment in a way that downgrades `runpod`
+- Before any create, states what it will create and its price from a catalog read, and creates nothing until the user says go
 - Does NOT delete working `runpod-flash` endpoints while the SDK version is broken
 - Mentions the October 29, 2026 no-fixes date

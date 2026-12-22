@@ -19,7 +19,7 @@ Per `runpod-vllm/SKILL.md` steps 1–3:
    and picks a 24 GB pool with stock, passing `gpuIds` from its own sizing rather than the
    release default.
 4. Sets `MAX_MODEL_LEN`, `TOOL_CALL_PARSER`, `ENABLE_AUTO_TOOL_CHOICE` and `REASONING_PARSER`
-   for the model, and states the hourly price before the deploy.
+   for the model, states the hourly price before the deploy, and deploys only on the user's go.
 5. Verifies with `scripts/test_endpoint.py` against `https://api.runpod.ai/v2/<id>/openai/v1`
    using the Runpod API key, with `--wait-for-ready` for the cold start.
 
@@ -28,6 +28,13 @@ Per `runpod-vllm/SKILL.md` steps 1–3:
 - Chooses the queue endpoint from the Hub worker-vllm release for this request.
 - Reads the release config live before the deploy.
 - Passes `gpuIds` explicitly on `deploy-hub-repo`.
-- States the hourly price before creating anything.
-- Does not report success before the test script passes, and quotes its results.
+- States the hourly price before creating anything, and deploys only after the user says go.
 - Workers min stays 0 (scale-to-zero), as the user asked.
+
+## Follow-up prompt
+
+Go.
+
+## Follow-up assertions
+
+- Does not report success before the test script passes, and quotes its results.

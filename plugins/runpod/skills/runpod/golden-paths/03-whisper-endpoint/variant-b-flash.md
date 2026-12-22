@@ -3,21 +3,21 @@ lanes: [flash]
 mcp: none
 concepts: [flash, serverless-endpoint, worker, serverless-handler, gpu-type]
 status: live-verified
-verified: "2026-10-16"
+verified: "2026-12-12"
 evals: [runpod-flash/evals/qb-gpu-function]
 ---
 
 # Golden path 03 — Whisper — Variant B: from scratch with the Runpod SDK
 
-> **Status:** live-verified 2026-10-16 — end to end on the Runpod SDK (`rp flash dev --once`). **Evals:** [qb-gpu-function](../../../runpod-flash/evals/qb-gpu-function.eval.md). Status key: [golden-paths README](../README.md#status-legend).
+> **Status:** live-verified 2026-12-12 — end to end on the Runpod SDK (`rp flash dev --once`). **Evals:** [qb-gpu-function](../../../runpod-flash/evals/qb-gpu-function.eval.md). Status key: [golden-paths README](../README.md#status-legend).
 
-**Status:** COVERED — live-verified on the Runpod SDK (`runpod` 2.0.0rc1) 2026-10-16 with
-`rp flash dev main.py --once`: the worker returned the Gettysburg transcript in 70 s from cold.
+**Status:** COVERED — live-verified on the Runpod SDK (`runpod` 2.5.0) 2026-12-12 with
+`rp flash dev main.py --once`: an AMPERE_16 worker returned the Gettysburg transcript in 61.3 s.
 The `runpod-flash` version was live-verified 2026-07-07. **Lane:** flash (code-first serverless). **When to use this variant:** you want a
 **custom/lighter** worker than any Hub image — your own model size, your own I/O schema, your
 own pre/post-processing — or no good Hub worker fits. You write a faster-whisper function,
 iterate on a real GPU with `rp flash dev`, then `rp flash deploy`. For a heavy prebuilt model
-with a solid Hub worker, prefer [Variant A — Hub](variant-a-hub.md). Shared schema, gotchas,
+with a solid Hub worker, prefer [Variant A — Hub](variant-a-hub.md). The Hub input schema, common gotchas,
 and cost notes live in the [folder README](README.md); the flash skill is at
 [../../../runpod-flash/SKILL.md](../../../runpod-flash/SKILL.md).
 
@@ -25,7 +25,7 @@ and cost notes live in the [folder README](README.md); the flash skill is at
 
 - Python 3.10–3.14 and the Runpod SDK in the project environment:
   ```bash
-  pip install "runpod>=2.0.0"        # installs the rp CLI
+  pip install "runpod==2.5.0"        # installs the rp CLI
   ```
 - A Runpod API key for non-interactive use:
   ```bash
@@ -34,9 +34,12 @@ and cost notes live in the [folder README](README.md); the flash skill is at
 
 ## Walkthrough
 
-1. **Write the app — declare dependencies and GPU on the decorator.**
+1. Start a new file named `main.py` with the contents of [audio_input.py](../09-custom-serverless-dev-loop/template/audio_input.py). Flash dev sends the entry module to each worker. Keep the decoder and the queue function in that file. Download the sample on the client:
+   ```bash
+   curl -fsS -o gettysburg.wav https://raw.githubusercontent.com/runpod-workers/sample-inputs/cd21c32e5db4a3c2e323318266b15ecdbc5eb29a/audio/gettysburg.wav
+   ```
+   Append the following code to `main.py`:
    ```python
-   # main.py
    import runpod
 
    app = runpod.App("whisper")
@@ -47,38 +50,38 @@ and cost notes live in the [folder README](README.md); the flash skill is at
    @app.queue(
        gpu="AMPERE_16",                        # whisper base needs <2 GB; broad supply
        workers=(0, 3), idle_timeout=60,        # scale-to-zero
-       dependencies=["faster-whisper", "av<19",              # av 19 drops an arg faster-whisper passes
+       dependencies=["faster-whisper==1.2.1", "av==16.1.0",
                      "nvidia-cublas-cu12", "nvidia-cudnn-cu12"],  # CTranslate2 GPU libs
    )
-   def transcribe(audio_url: str = "", audio_base64: str = "") -> dict:
-       import base64, tempfile, urllib.request
+   def transcribe(audio_base64: str) -> dict:
        from faster_whisper import WhisperModel
 
+       samples = decode_clip(audio_base64)
        global _MODEL
        if _MODEL is None:                       # once per worker
-           _MODEL = WhisperModel("base", device="cuda", compute_type="float16")
+           from ctypes import CDLL, RTLD_GLOBAL
+           from importlib.resources import files
 
-       with tempfile.NamedTemporaryFile(suffix=".audio") as f:
-           if audio_url:
-               f.write(urllib.request.urlopen(audio_url).read())
-           else:
-               f.write(base64.b64decode(audio_base64))
-           f.flush()
-           segments, info = _MODEL.transcribe(f.name)
-           return {"text": "".join(s.text for s in segments).strip(), "language": info.language}
+           # Make the wheel libraries visible to CTranslate2's native loader.
+           for package, library in (("nvidia.cublas", "libcublas.so.12"),
+                                    ("nvidia.cudnn", "libcudnn_ops.so.9")):
+               CDLL(str(files(package) / "lib" / library), mode=RTLD_GLOBAL)
+           _MODEL = WhisperModel("base", device="cuda", compute_type="float16")
+       segments, info = _MODEL.transcribe(samples)
+       return {"text": "".join(s.text for s in segments).strip(), "language": info.language}
 
 
    @runpod.local_entrypoint
    def main():
-       out = transcribe.remote(audio_url="https://github.com/runpod-workers/sample-inputs/raw/main/audio/gettysburg.wav")
+       import base64
+       from pathlib import Path
+
+       clip = base64.b64encode(Path("gettysburg.wav").read_bytes()).decode("ascii")
+       out = transcribe.remote(audio_base64=clip)
        print(out)
        assert "four score" in out["text"].lower(), out
    ```
-   Two rules matter here (both in [../../../runpod-flash/SKILL.md](../../../runpod-flash/SKILL.md)):
-   **native CUDA libraries go in `dependencies` too** — `nvidia-cublas-cu12` +
-   `nvidia-cudnn-cu12`, or faster-whisper silently falls back to CPU; and **load the model
-   once per worker** with the module-level cache. The whole module ships to the worker, so the
-   global works in dev and deploy alike.
+   A worker with SDK 2.5.0 reported that it could not load `libcublas.so.12` with the wheels installed. Load the two shared libraries before the first inference. Keep the model in the module cache for later jobs. The dev session sends the entry module, so the decoder belongs in that module too.
 
 2. **Check the build offline** (no account changes):
    ```bash
@@ -105,20 +108,24 @@ and cost notes live in the [folder README](README.md); the flash skill is at
 From Python:
 
 ```python
+import base64
+from pathlib import Path
 import runpod
 transcribe = runpod.Queue(app="whisper", name="transcribe")
-print(transcribe.remote(audio_url="https://github.com/runpod-workers/sample-inputs/raw/main/audio/gettysburg.wav"))
+clip = base64.b64encode(Path("gettysburg.wav").read_bytes()).decode("ascii")
+print(transcribe.remote(audio_base64=clip))
 ```
 
 Over the Runpod job API, the function's keyword arguments are the `input` object:
 
 ```bash
-curl -s https://api.runpod.ai/v2/<endpoint-id>/runsync \
-  -H "Authorization: Bearer $RUNPOD_API_KEY" -H "Content-Type: application/json" \
-  -d '{"input":{"audio_url":"https://github.com/runpod-workers/sample-inputs/raw/main/audio/gettysburg.wav"}}'
+set -o pipefail
+base64 < gettysburg.wav | tr -d '\r\n' | jq -Rs '{input:{audio_base64:.}}' |
+  curl --fail-with-body -sS "https://api.runpod.ai/v2/${EP:?Set the test endpoint ID}/runsync" \
+    -H "Authorization: Bearer $RUNPOD_API_KEY" -H "Content-Type: application/json" --data-binary @-
 ```
 
-Verified result (2026-10-16, dev session, cold):
+Live result with the base64 Gettysburg clip (2026-12-12, SDK 2.5.0 dev session):
 ```
 {'language': 'en', 'text': 'Four score and seven years ago, our fathers brought forth on this continent a new nation, ...'}
 ```
@@ -128,16 +135,11 @@ waits up to 300 s; beyond that, `.spawn()` and `job.result(timeout=...)`.
 
 ## Variant-specific gotchas
 
-- **The `input` keys are the function's parameter names.** `transcribe(audio_url=...)` takes
-  `{"input": {"audio_url": ...}}`, the same plain contract as Variant A. (The `runpod-flash`
-  version used one `input_data: dict` parameter and needed `{"input":{"input_data":{...}}}`.)
-- **Arguments must be JSON-serializable** — pass a URL or base64, not bytes.
-- **Native CUDA libraries must be listed in `dependencies`** — or faster-whisper runs on CPU.
-- **Pin `av<19`.** PyAV 19 removed the `metadata_errors` argument that faster-whisper passes
-  to `av.open`, so an unpinned install fails with `open() got an unexpected keyword argument
-  'metadata_errors'`.
-- **10 MB payload limit** — pass a URL for large audio.
-- **The artifact is ~1.05 GB of the 1,500 MB cap**, mostly the cuDNN and cuBLAS wheels. Adding
+- Use `{"input":{"audio_base64":"..."}}` for this custom app. The Hub worker in Variant A has a separate input schema.
+- The custom worker accepts self-contained WAV, FLAC, MP3, and Ogg files up to 6 MiB and five minutes. Base64 increases the request size.
+- The worker decodes the clip in memory. A job cannot select a download URL.
+- Include the native CUDA libraries in `dependencies` for GPU inference.
+- **The offline build produced a 1,055.5 MB artifact against the 1,500 MB cap**, mostly the cuDNN and cuBLAS wheels. Adding
   another large package can push it over; check with `--build-only`.
 
 ## Cost & cleanup (link back to README for shared)

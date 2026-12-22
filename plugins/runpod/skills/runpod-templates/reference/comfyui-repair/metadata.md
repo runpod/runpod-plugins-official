@@ -222,9 +222,9 @@ terms such as manifest, requirement ID, immutable revision, directory key, artif
 tuple, UI-format detection, `verified`, `high`, `ambiguous`, `unresolved`, or
 re-inventory — unless a decision depends on them, and then with a short translation. Do
 not include helper commands, API routes, shell transcripts, long URLs, or hashes unless
-the user requests technical evidence. Do not ask the user to run extraction, `curl`, API,
-or metadata-editing commands. Keep safety checks rigorous internally; offer deeper
-technical evidence only when requested.
+the user requests technical evidence. Run extraction, `curl`, API, and metadata-editing
+commands yourself rather than handing them to the user. Keep safety checks rigorous
+internally; offer deeper technical evidence only when requested.
 
 Preserve the original artifact without editing or overwriting it. Put extracted or
 normalized JSON, inventories, and the review manifest only in one uniquely named task
@@ -232,10 +232,13 @@ directory under the system temporary directory — never beside the source or fi
 After the repaired JSON passes re-inventory, remove that exact agent-created directory;
 never remove the source or final file, and never recursively delete an unverified or
 broad path. Use finally-style cleanup on every terminal path, including ambiguity,
-gating, invalid/API-only input, cancellation, tool errors, and failed validation. Do not
-mention, attach, link, or enumerate temporary artifact paths in the final response; the
-final repaired JSON's full absolute path is the one path that must be shown. Do not
-generate a second persistent audit artifact; summarize requested audit evidence in chat.
+gating, invalid/API-only input, cancellation, tool errors, and failed validation.
+Temporary paths are working state, gone by the final response, so never present one as a
+result; the final repaired JSON's full absolute path is the one result path that must be
+shown. When the user asks about the working files, say where they were and that they were
+removed. If the removal failed or was skipped, name the directory that remains and why,
+without being asked. Do not generate a second persistent audit artifact; summarize
+requested audit evidence in chat.
 
 For a task that also creates or starts a Pod, first consult the
 [worked examples](../../../runpod/golden-paths/README.md), then route that infrastructure

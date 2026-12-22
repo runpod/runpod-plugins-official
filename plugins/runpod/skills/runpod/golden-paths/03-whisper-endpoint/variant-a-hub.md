@@ -15,7 +15,7 @@ evals: [runpodctl/evals/hub-deploy-serverless]
 **When to use this variant:** the recommended default — a **heavy, prebuilt, known**
 model (Whisper/WhisperX) where a maintained Hub worker already ships what you need.
 Zero handler code, no image build. Prefer to own a from-scratch code handler
-instead? See [Variant B — flash](variant-b-flash.md). Shared schema, gotchas, and
+instead? See [Variant B — flash](variant-b-flash.md). The Hub input schema, common gotchas, and
 cost notes live in the [folder README](README.md).
 
 ## Prerequisites
@@ -75,8 +75,8 @@ don't wait it out.** (This is the shared "broken Hub worker" gotcha in the
 
 ## Verify it works
 
-Warm / small-payload sync call (see the shared
-[input & output schema](README.md#input--output-schema-shared) for all fields):
+Warm / small-payload sync call (see the Hub
+[input & output schema](README.md#input-and-output) for all fields):
 
 ```bash
 curl -s https://api.runpod.ai/v2/<endpoint-id>/runsync \
