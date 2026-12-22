@@ -3,7 +3,7 @@ concepts: [serverless-endpoint, public-endpoint, hub-repo, model-store, worker, 
 ---
 # Migrate from Together AI to Runpod
 
-Scope: Together AI serverless models (chat, completions, images, video, audio), dedicated
+Scope: Together AI serverless models (chat, completions), dedicated
 model inference (DMI, v2 and remaining v1 endpoints), dedicated container inference (Jig
 CLI, Sprocket SDK, queue API), fine-tuning, the batch API, GPU clusters, and code sandbox.
 Together is a hosted model API; Runpod is a GPU cloud. Three landing spots: a Runpod
@@ -43,10 +43,7 @@ the Terraform Registry under `together-ai/together` or `togethercomputer/togethe
 | `us-api.together.ai` | US-only inference | Endpoint with `dataCenterIds` set |
 | `api.together.xyz` | Possible legacy hostname; not in current Together docs | Same as `api.together.ai` |
 | regex `model\s*[=:]\s*["'][\w.-]+/[\w.-]+["']` near a Together client | Model string or endpoint string (`PROJECT_SLUG/ENDPOINT_NAME`) | Model map, then endpoint ID + served model name |
-| `client.images.generate`, `/v1/images/generations` | Image generation | Public Endpoint (native API) or Hub ComfyUI worker |
-| `client.videos.create`, `client.videos.retrieve` | Video generation | Public Endpoint `/run` + `/status` |
 | `client.audio.transcriptions`, `/v1/audio/transcriptions` | Speech-to-text | Hub Whisper worker |
-| `client.audio.speech`, `/v1/audio/speech` | Text-to-speech | Public Endpoint (different models) or custom handler |
 | `client.rerank.create`, `/v1/rerank`, `/v1/embeddings` | Dedicated-only rerank or embeddings | Gap: see Gaps |
 | `client.batches`, `tg batches`, `purpose="batch-api"` | Batch API | Serverless batch jobs (`/batch`) |
 | `client.fine_tuning`, `tg fine-tuning`, `tg ft ` | Fine-tuning job | Pod training run |
@@ -82,13 +79,6 @@ Model map (Together string to Public Endpoint slug; same family, verify version 
 | `moonshotai/Kimi-K3` | `moonshot-kimi` | `kimi-k3` |
 | `moonshotai/Kimi-K3.1-Pro` | `moonshot-kimi` | `kimi-k3.1-pro` |
 | `Qwen/Qwen3...` chat | `qwen3-32b-awq` (different Qwen3 model) | `Qwen/Qwen3-32B-AWQ` |
-| `ByteDance-Seed/Seedream-4.0` | `seedream-v4-t2i`, `seedream-v4-edit` | native API |
-| `Qwen/Qwen-Image` | `qwen-image-t2i` | native API |
-| `Wan-AI/Wan2.6-image` | `wan-2-6-t2i` | native API |
-| `google/flash-image-3.1` | `google-nano-banana-2-edit` (edit) | native API |
-| `google/gemini-3-pro-image` | `nano-banana-pro-edit` (edit) | native API |
-| `ByteDance/Seedance-2.5` | Seedance 2.5 T2V and I2V (read the URL from the model page) | native API |
-| `vidu/vidu-q3` | `vidu-q3-t2v`, `vidu-q3-i2v` | native API |
 
 The live list comes from the MCP `list-public-endpoints` tool or the docs model reference.
 Golden path: [11](../../runpod/golden-paths/11-public-endpoints/README.md).
@@ -208,11 +198,6 @@ posted to `https://api.runpod.ai/v2/ENDPOINT_ID/batch`, then `POST .../batch/BAT
 is `messages` or `prompt` plus `sampling_params`. Carry the old `custom_id` inside `input`
 or map by returned request ID.
 
-Images and video: Together `client.images.generate(...)` returns `data[0].url`; a Runpod
-Public Endpoint takes `{"input": {...}}` on `/runsync` and returns a URL under `output`
-(`result` on most image and video models, `image_url` on the Flux models, `audio_url` on Chatterbox Turbo), which
-expires after 7 days. Input and output field names are per model: read the model page.
-
 ## Data
 
 | Together asset | Export | Runpod destination |
@@ -239,8 +224,6 @@ not publicly documented, so prefer Hugging Face or a network volume here. Detail
 | --- | --- |
 | `POST api.together.ai/v1/chat/completions` | `POST api.runpod.ai/v2/ENDPOINT_ID/openai/v1/chat/completions` |
 | `/v1/completions`, `/v1/models` | `/openai/v1/completions`, `/openai/v1/models` |
-| `/v1/images/generations`, `/v1/audio/speech` | `POST api.runpod.ai/v2/SLUG/runsync` |
-| Video create + retrieve | `/run` + `/status/JOB_ID` |
 | `tg endpoints deploy` | `runpodctl serverless create --hub-id` (MCP `deploy-hub-repo`) |
 | `tg endpoints ls`, `get` | `runpodctl serverless list`, `get --include-workers` |
 | `tg endpoints update dep_... --min-replicas N --max-replicas M` | `runpodctl serverless update ENDPOINT_ID --workers-min N --workers-max M`; `PATCH /v2/serverless/ENDPOINT_ID` `{"workers": {"min": N, "max": M}}` |

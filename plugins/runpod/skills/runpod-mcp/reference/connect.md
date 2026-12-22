@@ -13,9 +13,9 @@ concepts: [api-key]
 
 ```bash
 # configure a single client by hand (OAuth on first connect)
-claude mcp add --transport http runpod -s user https://mcp.runpod.io/   # Claude Code
-codex mcp add runpod --url https://mcp.runpod.io/                       # Codex (waits for browser approval)
-gemini mcp add -s user -t http runpod https://mcp.runpod.io/            # Gemini CLI
+claude mcp add --transport http runpod -s user https://mcp.runpod.io/directory   # Claude Code
+codex mcp add runpod --url https://mcp.runpod.io/directory                       # Codex (waits for browser approval)
+gemini mcp add -s user -t http runpod https://mcp.runpod.io/directory            # Gemini CLI
 ```
 
 For Cursor, Windsurf, VS Code, opencode, Pi, and Claude Desktop, the Runpod MCP installer writes
@@ -23,7 +23,7 @@ the config without prompts when you name the client with `--client <id>` (`--lis
 Without `--client` and without a terminal it configures nothing. The installer command is in the
 Runpod docs: https://docs.runpod.io/get-started/mcp-servers#hosted-server-recommended
 Other clients: add an HTTP (streamable HTTP) server entry named `runpod` with URL
-`https://mcp.runpod.io/` to the client's MCP config.
+`https://mcp.runpod.io/directory` to the client's MCP config.
 
 If sign-in fails with `redirect_uri is not allowed`, this client can't use OAuth with the
 hosted server. Use an API key instead (below).
@@ -32,7 +32,7 @@ hosted server. Use an API key instead (below).
 also unlocks runpodctl + flash:
 
 ```bash
-claude mcp add --transport http runpod -s user https://mcp.runpod.io/ \
+claude mcp add --transport http runpod -s user https://mcp.runpod.io/directory \
   --header "Authorization: Bearer $RUNPOD_API_KEY"
 ```
 

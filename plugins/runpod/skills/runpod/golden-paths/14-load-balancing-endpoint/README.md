@@ -175,7 +175,7 @@ it.
 
 > **Via the Runpod MCP server:** `create-endpoint` takes the same v2 body as the call above
 > (`"type": "LOAD_BALANCER"`, `"scaling": {"type": "REQUEST_COUNT", "requestCount": 4}`).
-> Its full schema is served on demand, so read it with `describe-tool` first. This is the
+> This is the
 > shortest path when MCP is connected.
 >
 > If your server's `create-endpoint` has **no `type` or `scaling` field**, it predates the v2

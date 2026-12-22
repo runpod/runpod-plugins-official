@@ -5,7 +5,7 @@ concepts: [pod, serverless-endpoint, container-image, job, gpu-type, cpu-flavor]
 # The Runpod development loop (golden loop)
 
 Every Runpod task an agent runs follows the same spine — proven across the golden
-paths (Ollama pod, ComfyUI pod, Whisper endpoint). Learn this loop; it has two
+paths (Ollama pod, Whisper endpoint). Learn this loop; it has two
 specializations depending on the workload shape.
 
 ```
@@ -15,7 +15,7 @@ decide shape → prefer prebuilt → plan resources → provision → (set up if
 
 ## 1. Decide the workload shape
 
-- **A server you open / interactive / long-lived** (Ollama, ComfyUI, Jupyter,
+- **A server you open / interactive / long-lived** (Ollama, Jupyter,
   training) → a **pod**. Reached at a proxy URL. Detailed loop: `pod-workflows.md`.
 - **A request/response API that should scale to zero** (transcription, inference
   endpoint) → a **serverless endpoint**. Invoked via `/run`/`/runsync`. Detailed
@@ -120,5 +120,5 @@ blocked**. Don't spin or fake progress.
 
 | Workload | Sub-loop |
 | --- | --- |
-| A service you open at a URL (Ollama, ComfyUI, dev box, training) | `pod-workflows.md` |
+| A service you open at a URL (Ollama, dev box, training) | `pod-workflows.md` |
 | A request/response API that scales to zero (Whisper, inference) | `endpoint-workflows.md` |

@@ -2,7 +2,7 @@
 name: runpod-cloud-migrate
 description: >-
   Move a workload from another cloud or GPU platform to Runpod: Vast.ai, Lambda, CoreWeave,
-  Paperspace, Modal, Replicate, Baseten, Together AI, Fireworks AI, fal, Hugging Face
+  Paperspace, Modal, Baseten, Together AI, Fireworks AI, Hugging Face
   Inference Endpoints, AWS, Google Cloud or Azure. Inventories what the project uses, maps
   it to Runpod, writes local inventory reports, plans, then migrates one workload at a time with verification. To move
   Runpod code between Runpod API versions, use runpod-migrate instead.
@@ -95,11 +95,9 @@ what runs where. Do not guess a platform.
 | CoreWeave, and Kubernetes GPU workloads on any cloud | [reference/coreweave.md](reference/coreweave.md) |
 | Paperspace and DigitalOcean GPU | [reference/paperspace.md](reference/paperspace.md) |
 | Modal | [reference/modal.md](reference/modal.md) |
-| Replicate and Cog | [reference/replicate.md](reference/replicate.md) |
 | Baseten and Truss | [reference/baseten.md](reference/baseten.md) |
 | Together AI | [reference/together-ai.md](reference/together-ai.md) |
 | Fireworks AI | [reference/fireworks-ai.md](reference/fireworks-ai.md) |
-| fal | [reference/fal.md](reference/fal.md) |
 | Hugging Face Inference Endpoints, Spaces | [reference/hugging-face.md](reference/hugging-face.md) |
 | AWS (EC2, SageMaker, Bedrock, Batch) | [reference/aws.md](reference/aws.md) |
 | Google Cloud (Compute Engine, Vertex AI, Cloud Run) | [reference/google-cloud.md](reference/google-cloud.md) |

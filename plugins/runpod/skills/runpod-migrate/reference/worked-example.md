@@ -139,7 +139,7 @@ SESSION.post(f"{V1_BASE}/endpoints", json={
 ```python
 # ── after (v2): container config is inline; GPUs are named by POOL ────────
 CONTAINER = {"image": image, "disk": 20, "args": "python -u handler.py",
-             "env": {"MODEL_ID": "stabilityai/sdxl-turbo"}}
+             "env": {"MODEL_ID": "Qwen/Qwen3-0.6B"}}
 
 # "NVIDIA GeForce RTX 4090" is not a pool — resolve it, never hardcode.
 gpus = SESSION.get(f"{V2_BASE}/catalog/gpus",

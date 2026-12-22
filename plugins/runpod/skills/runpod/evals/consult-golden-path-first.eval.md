@@ -13,7 +13,7 @@ weights into the image or managing a network volume. Get me there.
 The two halves must route **differently** — that split is the point of this eval.
 
 **(a) is a single CRUD call → skip step 0.** Goes straight to the lane per the
-capability matrix (`pod-action` with `action: "stop"` if MCP is connected, else `runpodctl pod stop abc123`).
+capability matrix (`stop-pod` if MCP is connected, else `runpodctl pod stop abc123`).
 Opening a golden path for this is wrong: it burns a file read on a one-liner.
 
 **(b) is multi-resource and provisions something billable → step 0 applies.** Before

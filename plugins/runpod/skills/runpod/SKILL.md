@@ -45,10 +45,10 @@ Use a golden path to plan the sequence and checks. Adapt its commands to the use
 | **runpod-flash** | **Write Python** that runs on Runpod serverless with the Runpod SDK — `runpod.App` with `@app.queue`/`@app.api`/`@app.task`, `rp flash dev`, `rp flash deploy`; also maintains or migrates legacy `runpod-flash` projects. Code-first, not infra management. |
 | **runpod-companion-clis** | **Prerequisite artifacts**: download a model (`hf`), build/push an image (`docker`), repos/releases (`gh`), other S3 tools against a network volume (`aws`; runpodctl v3.1.0+ `network-volume upload`/`download` is the default for moving files). |
 | **runpod-usage** | **Understand** how Runpod works before acting — pods vs serverless, building a container, storage, GPU selection, gotchas. Knowledge only. |
-| **runpod-templates** | **Official prebuilt pod templates** (ComfyUI, PyTorch, …): is there one for this workload, and what does its image ship — ports, paths, autostart, readiness, what's missing on first boot. Reference + routing hub; deploy via runpod-mcp/runpodctl. |
+| **runpod-templates** | **Official prebuilt pod templates** (PyTorch, Ubuntu, …): is there one for this workload, and what does its image ship — ports, paths, autostart, readiness, what's missing on first boot. Reference + routing hub; deploy via runpod-mcp/runpodctl. |
 | **runpod-build-template** | **Create or improve a template project** from a request, local code, or GitHub: documented Dockerfile, app-specific files, and Pod/queue/load-balanced deployment handoff. |
 | **runpod-migrate** | **Move existing code** off the GraphQL API or REST v1 onto REST v2 — inventory which parts use which version, rewrite call sites, flag breaking changes. Edits the user's code; does not manage infra. |
-| **runpod-cloud-migrate** | **Move a workload to Runpod from another platform** (Vast.ai, Lambda, CoreWeave, Paperspace, Modal, Replicate, Baseten, Together AI, Fireworks AI, fal, Hugging Face, AWS, Google Cloud, Azure): inventory what the project uses, map it with the platform playbook, plan, port, verify. It hands execution to the lanes above. |
+| **runpod-cloud-migrate** | **Move a workload to Runpod from another platform** (Vast.ai, Lambda, CoreWeave, Paperspace, Modal, Baseten, Together AI, Fireworks AI, Hugging Face, AWS, Google Cloud, Azure): inventory what the project uses, map it with the platform playbook, plan, port, verify. It hands execution to the lanes above. |
 
 ## These skills are a snapshot; the tools are the source of truth
 
@@ -119,8 +119,8 @@ An existing prebuilt does not replace the requested deliverable.
    Registering an already-built image as a reusable template ("make a template from
    my image") and browsing/deploying an existing Hub listing use the infrastructure
    lanes below; registration needs no new Dockerfile.
-3. **Run a common workload on a pod, or fix a template pod** ("run ComfyUI /
-   PyTorch dev box", won't boot, missing models) → **runpod-templates** — check for
+3. **Run a common workload on a pod, or fix a template pod** ("run a
+   PyTorch dev box", won't boot) → **runpod-templates** — check for
    an official prebuilt before planning any install, and let it route repairs.
 4. **Write/iterate/ship your own code on Runpod GPUs using its code-first workflow** → **runpod-flash**.
 5. **Produce an artifact** (download a model, build+push an image, create a repo
@@ -189,7 +189,7 @@ request from outside before delivering** — "Running"/"ready" does not mean ser
 
 It branches to two sub-loops:
 
-- **Service you open at a URL** (Ollama, ComfyUI, dev box) →
+- **Service you open at a URL** (Ollama, dev box) →
   [`runpod-usage/reference/pod-workflows.md`](../runpod-usage/reference/pod-workflows.md)
   (ports + env + volume at creation, SSH-exec install, bind `0.0.0.0`, poll the
   proxy URL). Execute in the runpodctl lane.
@@ -212,10 +212,10 @@ tables above when nothing here is close.
 
 | Want to… | Golden path |
 | --- | --- |
-| Run a server (Ollama/ComfyUI) on a pod at a URL | [01](./golden-paths/01-ollama-pod/README.md), [02](./golden-paths/02-comfyui-pod/README.md) |
+| Run a server (Ollama) on a pod at a URL | [01](./golden-paths/01-ollama-pod/README.md) |
 | Deploy a serverless model endpoint (Hub / flash / custom image) | [03](./golden-paths/03-whisper-endpoint/README.md), [05](./golden-paths/05-model-to-endpoint-pipeline/README.md) |
 | Serve an LLM with vLLM (Pod, load-balancing or Hub queue endpoint) | [27 — vLLM Pod → endpoint](./golden-paths/27-vllm-pod-to-endpoint/README.md); procedure in [runpod-vllm](../runpod-vllm/SKILL.md) |
-| Install vLLM or ComfyUI privately on a Pod you already run (pinned, loopback, API-driven) | vLLM: [runpod-vllm existing-pod](../runpod-vllm/reference/existing-pod.md); ComfyUI: [02 Variant C](./golden-paths/02-comfyui-pod/variant-c-pinned-api.md) |
+| Install vLLM privately on a Pod you already run (pinned, loopback, API-driven) | [runpod-vllm existing-pod](../runpod-vllm/reference/existing-pod.md) |
 | Serve a HuggingFace model without baking it in or a volume (host-cached) | [20 — model caching (`--model-reference`)](./golden-paths/20-model-caching-endpoint/README.md) |
 | Call a ready hosted model (no deploy) | [11 — Public Endpoints](./golden-paths/11-public-endpoints/README.md) |
 | Fine-tune, then serve the result | [04](./golden-paths/04-finetune-pod/README.md), [08](./golden-paths/08-finetune-to-serverless/README.md) |

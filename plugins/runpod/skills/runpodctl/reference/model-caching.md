@@ -141,7 +141,7 @@ runpod.serverless.start({"handler": handler})
 ```
 
 - **Your code only.** It runs where your handler wraps it. A prebuilt worker image (a
-  stock vLLM or ComfyUI worker) reads its model path from the mount as before.
+  stock vLLM worker) reads its model path from the mount as before.
 - **Best-effort hides failures.** By default any cache error is logged and swallowed and
   the worker cold-starts normally, so a broken cache looks like a slow cold start. Use
   `best_effort=False` while you set it up.

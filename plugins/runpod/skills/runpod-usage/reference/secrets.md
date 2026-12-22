@@ -10,7 +10,7 @@ appears in their configuration.
 
 ## Use a secret
 
-1. **Create or rotate the value** in Runpod settings. Give the agent the secret name. Agents must never pass a secret value to `create-secret` or `update-secret`. Both tools take the value as a visible argument. For unattended jobs, use a client that reads directly from the trusted secret store.
+1. **Create or rotate the value** in Runpod settings. Give the agent the secret name. Never paste a secret value into chat. For unattended jobs, use a client that reads directly from the trusted secret store.
 2. **Reference it** from an environment variable on a pod, endpoint or template by setting
    the variable's value to `{{ RUNPOD_SECRET_<name> }}`.
 3. Runpod substitutes the stored value when the pod or worker boots.
@@ -30,7 +30,7 @@ appears in their configuration.
 - **Deleting is permanent and is not blocked while the secret is in use.** Variables that
   reference it stop resolving, so update them first.
 
-List secrets with `GET /v2/account/secrets` (MCP: `list-secrets`); each entry has an `id`,
+List secrets with `GET /v2/account/secrets`; each entry has an `id`,
 `name` and timestamps but never the value. Change one with `PATCH /v2/account/secrets/{id}`
 and delete it with `DELETE /v2/account/secrets/{id}`.
 

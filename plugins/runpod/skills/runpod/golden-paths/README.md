@@ -77,10 +77,6 @@ observed output) → Gotchas we hit → Cost & cleanup → Skill gaps folded bac
 | # | Golden path | Kind | Approach(es) | Status |
 | --- | --- | --- | --- | --- |
 | 01 | [Ollama server on a pod + URL](01-ollama-pod/README.md) | pod / server | runpodctl pod + SSH | live-verified 2026-07-07 |
-| 02 | [ComfyUI server on a pod + URL](02-comfyui-pod/README.md) | pod / server | — | live-verified 2026-07-07 |
-| | ↳ [Variant A — from scratch](02-comfyui-pod/variant-a-from-scratch.md) | | PyTorch template + install | live-verified 2026-07-07 |
-| | ↳ [Variant B — prebuilt official image](02-comfyui-pod/variant-b-prebuilt.md) | | official template (auto-starts) | live-verified 2026-07-07 (faster) |
-| | ↳ [Variant C — pinned, private, driven by the API](02-comfyui-pod/variant-c-pinned-api.md) | | existing Pod + pinned install, loopback | live-verified 2026-11-09 |
 | 03 | [Whisper endpoint (audio → text)](03-whisper-endpoint/README.md) | serverless | — | live-verified 2026-07-07 |
 | | ↳ [Variant A — Runpod Hub worker](03-whisper-endpoint/variant-a-hub.md) | | runpodctl + Hub (recommended) | live-verified 2026-07-07 |
 | | ↳ [Variant B — from scratch with the Runpod SDK](03-whisper-endpoint/variant-b-flash.md) | | Runpod SDK `@app.queue` (`rp flash`) | live-verified 2026-12-12 |
@@ -114,8 +110,8 @@ observed output) → Gotchas we hit → Cost & cleanup → Skill gaps folded bac
 | 27 | [vLLM model: Pod first, then a load-balancing endpoint](27-vllm-pod-to-endpoint/README.md) | pod + serverless / LB | runpod-mcp (`create-pod` with `args`, `create-endpoint` `LOAD_BALANCER`) + `test_endpoint.py` | live-verified 2026-11-06 |
 | 28 | [Global volume: model files for compute in any data center](28-global-volume/README.md) | storage / pod + serverless | runpod-mcp or REST v2 (`create-global-volume`, `mounts.global`) + a CPU Pod over SSH to write the files | spec-checked 2026-11-13 |
 
-> **When a path has two variants, prefer the prebuilt/Hub one** (Variant B for
-> ComfyUI, Variant A for Whisper) unless you need custom code or explicitly requested template/Dockerfile authoring — that's the
+> **When a path has two variants, prefer the prebuilt/Hub one** (Variant A for
+> Whisper) unless you need custom code or explicitly requested template/Dockerfile authoring — that's the
 > development loop's "prefer prebuilt over from-scratch" rule in action.
 
 > **Complementary pairs:** 13 (autoscaling) + 18 (concurrency) — concurrency raises

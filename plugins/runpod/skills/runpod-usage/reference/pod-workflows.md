@@ -5,7 +5,7 @@ concepts: [pod, pod-ssh-access, pod-command-exec, exposed-port, network-volume]
 # The pod development loop
 
 A repeatable loop for standing up, iterating on, and delivering **any** workload
-on a Runpod pod — an Ollama server, ComfyUI, a Jupyter/dev box, a training run.
+on a Runpod pod — an Ollama server, a Jupyter/dev box, a training run.
 An agent has no Console and no web terminal, so it drives every step through the
 CLI/API and a non-interactive SSH channel. Do the steps in order; each depends on
 the previous.

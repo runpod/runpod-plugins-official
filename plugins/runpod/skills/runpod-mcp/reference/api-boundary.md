@@ -24,9 +24,8 @@ The honest answer *is* the deliverable here. Do not invent a file-transfer call,
 
 ## Served now — route, don't refuse
 
-Two operations that were console-only for a long time are served tools on this server. They are normal lifecycle journeys: hand them to **runpod-lifecycle-crud** and run them:
+One operation that was console-only for a long time is served on this server. It is a normal lifecycle journey: hand it to **runpod-lifecycle-crud** and run it:
 
-- **Account secrets** — `create-secret`, `list-secrets`, `get-secret`, `update-secret`, `delete-secret`. A secret's value is write-only: no read returns it, and it is consumed by setting an env var on a pod, endpoint, or template to `{{ RUNPOD_SECRET_<name> }}`, which Runpod substitutes at boot. The console route still exists; it is no longer the only one.
 - **Instant Clusters** — `create-cluster`, `list-clusters`, `get-cluster`, `update-cluster` (rename only), `delete-cluster`, `list-cluster-pods`, with `list-cluster-billing` for the spend read.
 
 ## Hard rules
@@ -35,13 +34,13 @@ Two operations that were console-only for a long time are served tools on this s
 - Never report a silent success ("done / stored / created") for a gap operation. There is nothing to succeed at.
 - State the gap as a specific missing operation, then the concrete workaround. Give both, in that order.
 - Read any account fact you cite; don't assert a resource exists without listing/inspecting it.
-- Check the tool list before calling something a gap, and stop calling it one the moment the tool appears. Secrets and cluster lifecycle made that move and belong to the lifecycle journey now.
+- Check the tool list before calling something a gap, and stop calling it one the moment the tool appears. Cluster lifecycle made that move and belongs to the lifecycle journey now.
 
 ## Tool binding
 
 | Capability | Tool |
 |---|---|
-| Create/store a secret | `create-secret`, `list-secrets`, `get-secret`, `update-secret`, `delete-secret` |
+| Create/store a secret | *(no MCP tool: the user adds it in Runpod settings, then gives its name)* |
 | Create an Instant Cluster | `create-cluster`, `list-clusters`, `get-cluster`, `update-cluster`, `delete-cluster`, `list-cluster-pods` |
 | Read Instant Cluster billing | `list-cluster-billing` |
 | Transfer files to/from a Pod/volume | *(no MCP tool — the runpodctl CLI: `send`/`receive`, `network-volume upload`/`download`; the volume S3 API, cloud-sync, SSH)* |

@@ -157,7 +157,7 @@ HuggingFace models stay in code (see [reference/patterns.md](reference/patterns.
 - **`image="org/image:tag"`** on any decorator runs your function on that image; it needs
   Python 3, not a Serverless handler. Use it for system libraries or a specific CUDA stack.
   `registry_auth=` names saved credentials for a private image (`rp registry add`).
-- **A prebuilt inference server image** (vLLM, worker-comfyui) that already implements a
+- **A prebuilt inference server image** (vLLM) that already implements a
   Serverless handler is not an SDK app. Deploy it with runpodctl or runpod-mcp and call it
   with `runpod.Endpoint("ENDPOINT_ID")`.
 - **An existing endpoint** by ID: `runpod.Endpoint("ENDPOINT_ID").run_sync({...})`.

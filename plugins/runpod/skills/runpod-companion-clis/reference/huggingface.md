@@ -41,9 +41,9 @@ hf download meta-llama/Llama-3.1-8B --local-dir ./models/llama-3.1-8b
 hf download openai/gpt-oss-20b config.json --local-dir ./models/gpt-oss-20b
 
 # Download with glob filters (e.g. only safetensors weights, skip fp16 variants)
-hf download stabilityai/stable-diffusion-xl-base-1.0 \
+hf download openai/gpt-oss-20b \
   --include "*.safetensors" --exclude "*.fp16.*" \
-  --local-dir ./models/sdxl
+  --local-dir ./models/gpt-oss-20b-weights
 
 # Download a specific revision (commit hash, branch, or tag — append --revision REF)
 hf download openai/gpt-oss-20b --revision v1.0 --local-dir ./models/gpt-oss-20b

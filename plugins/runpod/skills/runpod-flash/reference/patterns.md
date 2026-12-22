@@ -36,24 +36,22 @@ dependencies. Two things make loading fast and cheap.
 ```python
 import runpod
 
-app = runpod.App("sd")
+app = runpod.App("chat")
 
 @app.api(gpu="5090", workers=(0, 3), idle_timeout=300,
-         dependencies=["diffusers", "transformers"])
-class StableDiffusion:
+         dependencies=["transformers"])
+class Chat:
     @runpod.init
     def load(self):
         import torch
-        from diffusers import StableDiffusionPipeline
-        self.pipe = StableDiffusionPipeline.from_pretrained(
-            "stabilityai/sd-turbo", torch_dtype=torch.float16).to("cuda")
+        from transformers import pipeline
+        self.pipe = pipeline("text-generation", model="Qwen/Qwen3-0.6B",
+                             torch_dtype=torch.float16, device=0)
 
     @runpod.post("/generate")
     async def generate(self, body: dict):
-        import base64, io
-        image = self.pipe(prompt=body["prompt"], num_inference_steps=1).images[0]
-        buf = io.BytesIO(); image.save(buf, format="PNG")
-        return {"png_b64": base64.b64encode(buf.getvalue()).decode()}
+        out = self.pipe(body["prompt"], max_new_tokens=200)
+        return {"text": out[0]["generated_text"]}
 ```
 
 In a queue function, cache in a module global. Deployed workers import the module once, so the
@@ -202,8 +200,8 @@ for chunk in tokens.stream("hello streaming world"):
 
 ## Returning binary output
 
-Requests and results go through the job API as JSON, capped at 10 MB. Return images and audio
-as base64 (`{"png_b64": ...}`) and decode on the client. For larger outputs, write to a volume
+Requests and results go through the job API as JSON, capped at 10 MB. Return binary data
+as base64 (`{"data_b64": ...}`) and decode on the client. For larger outputs, write to a volume
 or object storage and return a path or URL.
 
 ## Calling from outside Python

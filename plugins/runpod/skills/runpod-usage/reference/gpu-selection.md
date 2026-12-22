@@ -19,8 +19,6 @@ VRAM is the usual bottleneck. Rough rules:
 - **Training / fine-tuning** needs far more than inference — weights + gradients +
   optimizer state + activations, often ~4x the inference figure for full fine-tuning.
   LoRA/QLoRA reduce this substantially. Memory bandwidth also matters here.
-- **Image models (SDXL, Flux):** ~8 GB minimum, but 16–24 GB gives headroom for
-  larger batches and LoRA training.
 
 Always leave headroom above the raw weight size. When unsure, estimate with the
 Hugging Face Model Memory calculator (`huggingface.co/spaces/hf-accelerate/model-memory-usage`)
@@ -46,10 +44,10 @@ fails at startup or falls back to CPU — and nothing in a pod/endpoint create r
 combination for you, so state the constraint explicitly.
 
 **Default to a floor of `12.8`.** That is the line the current official images target
-(`runpod/pytorch:1.0.2-cu1281-torch280-ubuntu2404` and newer, `runpod/comfyui:cuda12.8`),
+(`runpod/pytorch:1.0.2-cu1281-torch280-ubuntu2404` and newer),
 and it is the minimum for Blackwell cards (RTX 5090, RTX PRO 6000 Blackwell, B200).
 Go to `13.0` only when the image itself is a CUDA-13 build — e.g.
-`runpod/comfyui:cuda13.0`, or the `cu1300` cluster PyTorch image — not merely because the
+the `cu1300` cluster PyTorch image — not merely because the
 GPU is new. Leave the floor off only for a CPU pod, or when you deliberately need an
 older host for an old image (a torch 2.1 / `cu118` build, say).
 
@@ -66,8 +64,7 @@ older host for an old image (a torch 2.1 / `cu118` build, say).
   `12.11` is above `12.2`. This is what you want almost always.
 - **`allowedCudaVersions`** — an exact-match array. Anything not listed is excluded, so a
   version no machine currently reports yields a **capacity error rather than a fallback**.
-  Reach for it only when you need to exclude a newer version too (the ComfyUI 12.8
-  template does exactly this — see `skills/runpod-templates/reference/comfyui.md`).
+  Reach for it only when you need to exclude a newer version too.
 - The two are **mutually exclusive** when `allowedCudaVersions` is non-empty (`400` if
   both are sent). An explicit `[]` states "no constraint" and may accompany a floor.
 - A **template** can carry `allowedCudaVersions`, which is expanded into GPU pod and

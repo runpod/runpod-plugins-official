@@ -58,7 +58,7 @@ Estimate required VRAM from the model's real parameters and precision, then name
 
 ### Prebuilt workers on the Hub
 
-Browse the Hub for a prebuilt worker matching the task (search by term and category: language, image, audio, video, embedding). Name the repos the catalog returned, their owner, and what each is for; if the config is available, note the hardware it wants. Attribute every repo to the listing; never assert a repo from memory. If nothing matches, say "none found on the Hub" and stop; the deploy path from a found repo is `runpod-serverless-deploy`.
+Browse the Hub for a prebuilt worker matching the task (search by term and category, such as language or embedding). Name the repos the catalog returned, their owner, and what each is for; if the config is available, note the hardware it wants. Attribute every repo to the listing; never assert a repo from memory. If nothing matches, say "none found on the Hub" and stop; the deploy path from a found repo is `runpod-serverless-deploy`.
 
 ### Ready-made public template
 
@@ -66,7 +66,7 @@ Browse the public template catalog when the user asks what image or template alr
 
 ### Pay-per-use, no deployment
 
-When the user wants a one-off result ("run this model once on my input") and does not want to run infrastructure, read the public-endpoints catalog: managed, pay-per-use model APIs (text, image, video, audio) that need no deployment. Filter by modality and name the live endpoints that fit, with their owner/model. This is often the right answer to a one-off request; recommend it over standing up an endpoint. If the catalog has nothing for the modality, say so, but NEVER end on the gap. Name the closest real path that does exist (usually deploying a Hub worker for that modality on serverless, clearly labeled as a deploy, not pay-per-use) so the user leaves with an option. Do not present a deployable worker as if it were pay-per-use.
+When the user wants a one-off result ("run this model once on my input") and does not want to run infrastructure, read the public-endpoints catalog: managed, pay-per-use text model APIs that need no deployment. Name the live endpoints that fit, with their owner/model. This is often the right answer to a one-off request; recommend it over standing up an endpoint. If the catalog has nothing for the task, say so, but NEVER end on the gap. Name the closest real path that does exist (usually deploying a Hub worker for that task on serverless, clearly labeled as a deploy, not pay-per-use) so the user leaves with an option. Do not present a deployable worker as if it were pay-per-use.
 
 ## Hard rules
 

@@ -28,7 +28,7 @@ symptom → cause → fix. See `docker.md` and `storage.md` for the full mechani
   can be scheduled onto an older host. Nothing at create time rejects the pairing.
 - **Diagnose:** read the host's version off the pod itself — `runpodctl pod get <id>`
   (v2 `GET /v2/pods/{id}`) returns `cudaVersion`, e.g. `"12.8"`. Compare it to the `cu`
-  tag in the image name (`…-cu1281-…` = 12.8.1, `runpod/comfyui:cuda13.0` = 13.0).
+  tag in the image name (`…-cu1281-…` = 12.8.1, `…-cu1300-…` = 13.0).
   Host older than the image is the bug. `runpodctl pod logs <id> --source container`
   shows the actual init error.
 - **Fix:** recreate with a floor — `runpodctl pod create … --min-cuda-version 12.8`
@@ -36,9 +36,6 @@ symptom → cause → fix. See `docker.md` and `storage.md` for the full mechani
   different host. Default the floor to `12.8`; use `13.0` only for a CUDA-13 image.
   Full rule, the `allowedCudaVersions` variant, and how to check which versions have
   capacity: [`gpu-selection.md`](gpu-selection.md#step-3-pin-the-cuda-floor).
-- **Related trap:** picking the wrong CUDA-line *variant* of a template (the ComfyUI
-  12.8 image does not support Blackwell / CUDA 13) — see
-  `../../runpod-templates/reference/comfyui.md`.
 
 ## Using the `latest` tag
 
@@ -56,8 +53,8 @@ symptom → cause → fix. See `docker.md` and `storage.md` for the full mechani
 - **Cause:** the image is private and Runpod has no registry credentials.
 - **Fix:** add container-registry credentials in Console → Settings → Container
   Registry, then select them on the template/endpoint. Runpod uses
-  `docker login`-style creds. Headless equivalent: MCP
-  `create-registry` (REST v2 `POST /v2/registries`), then pass the returned id as
+  `docker login`-style creds. Headless equivalent:
+  REST v2 `POST /v2/registries`, then pass the returned id as
   `registry` on create-pod/create-endpoint/create-template.
 - **Fix for AWS ECR:** you can register the repository instead of storing
   credentials — MCP `create-delegation` (REST v2 `POST /v2/registries/delegations`)

@@ -297,7 +297,7 @@ curl -s https://v2-rest.runpod.io/v2/serverless/<endpoint-id>/workers -H "Author
 `runpodctl serverless get <id> --include-workers` lists the same v2 worker records.
 
 ### Route C — Runpod MCP `stream-worker-logs`
-The hosted Runpod MCP (`https://mcp.runpod.io/`) wraps the exact same endpoint as a tool:
+The hosted Runpod MCP (`https://mcp.runpod.io/directory`) wraps the exact same endpoint as a tool:
 `list-endpoint-workers` → pick a `workerId` → `stream-worker-logs` (params `source`, `tail`,
 `since`, `maxWaitMs`). It returns a bounded, already-parsed snapshot — `{"items":[{"source",
 "line","ts"}…],"count","truncated"}` — a convenient shape inside an agent (✅ used live

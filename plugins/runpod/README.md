@@ -20,7 +20,7 @@ lane below. If you already know the lane, go straight to it.
 | [`runpod-flash`](skills/runpod-flash/SKILL.md) | **Write and deploy your own code** on Runpod serverless with the Runpod SDK — `@app.queue`/`@app.api`/`@app.task`, `rp flash dev`, `rp flash deploy`; migrates legacy `runpod-flash` projects. |
 | [`runpod-companion-clis`](skills/runpod-companion-clis/SKILL.md) | Prerequisite CLIs: `hf` (models), `docker` (images), `gh` (repos/releases), `aws` (S3 to volumes). |
 | [`runpod-usage`](skills/runpod-usage/SKILL.md) | **Concepts** — how pods/serverless work, building containers, storage, GPU selection, gotchas. |
-| [`runpod-templates`](skills/runpod-templates/SKILL.md) | **Official pod templates** — what each image ships, ports/paths, readiness/runtime gotchas, version pinning; ComfyUI, PyTorch, Ubuntu. |
+| [`runpod-templates`](skills/runpod-templates/SKILL.md) | **Official pod templates** — what each image ships, ports/paths, readiness/runtime gotchas, version pinning; PyTorch, Ubuntu. |
 | [`runpod-build-template`](skills/runpod-build-template/SKILL.md) | **Create or improve a complete template project** — documented Dockerfile, app-specific files and a precise deployment handoff. |
 | [`runpod-migrate`](skills/runpod-migrate/SKILL.md) | **Migrate code** from the GraphQL API or REST v1 to REST v2 — inventory, rewrite, flag breaking changes. |
 | [`runpod-cloud-migrate`](skills/runpod-cloud-migrate/SKILL.md) | **Move to Runpod from another cloud or GPU platform**: inventory what the project uses, map it with a per-platform playbook, plan, port, verify. |
@@ -58,7 +58,7 @@ to prepare the files.
 
 See the [router guidance](skills/runpod/SKILL.md#runpod-router) before using a worked example.
 [`skills/runpod/golden-paths/`](skills/runpod/golden-paths/README.md) holds worked,
-end-to-end reference tasks — Ollama and ComfyUI on pods, a Whisper endpoint,
+end-to-end reference tasks — Ollama on a pod, a Whisper endpoint,
 fine-tune → serve, network-volume handoffs, autoscaling, streaming, webhooks,
 host-cached HF models, and observability, among others. Nearly all are
 **live-verified**: someone ran the whole thing on real infrastructure and pasted back
@@ -128,13 +128,12 @@ For one-off actions, just ask — the router picks the lane:
 - "Which GPU should I use for a 13B model?"
 - "Write a Python function and run it on a GPU with the Runpod SDK"
 - "Download a model, containerize it, and deploy it"
-- "Find the missing model links in this ComfyUI workflow and download the verified files to my Pod"
 
 For anything you're **designing** rather than executing, add *"and look at the
 examples first"*:
 
-- "Use the Runpod plugin skills and look at the examples. I want to build a speech
-  translator: audio in, translated text out. Plan it out."
+- "Use the Runpod plugin skills and look at the examples. I want to build a document
+  translator: text in, translated text out. Plan it out."
 - "Use the runpod-migrate skill to move this repo to REST v2. Show me the inventory
   before you change anything."
 - "Use the Runpod skills and check the examples — deploy this handler to serverless."

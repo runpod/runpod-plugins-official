@@ -260,7 +260,7 @@ pods = [p for p in SESSION.get(f"{V2}/pods").json()["pods"]
 ```jsonc
 // v1                                    // v2
 {                                        {
-  "name": "sdxl",                          "name": "sdxl",
+  "name": "chat",                          "name": "chat",
   "templateId": "tpl123",                  "templateId": "tpl123",         // ⚠ still accepted, but
                                            //   resolved once — template edits no longer
                                            //   reach the endpoint. Or inline the fields:
@@ -421,27 +421,27 @@ template itself converts like this:
 ```python
 # ── v1 ────────────────────────────────────────────────────────────────────
 tpl = SESSION.post(f"{V1}/templates", json={
-    "name": "sdxl-worker",
+    "name": "chat-worker",
     "imageName": "org/worker:v3",
     "containerDiskInGb": 20,
     "volumeInGb": 40,
     "volumeMountPath": "/workspace",
     "dockerStartCmd": ["python", "-u", "handler.py"],
-    "env": {"MODEL_ID": "stabilityai/sdxl-turbo"},
+    "env": {"MODEL_ID": "Qwen/Qwen3-0.6B"},
     "ports": ["8888/http"],
     "isServerless": True,
     "isPublic": False,
-    "readme": "## SDXL worker",
+    "readme": "## Chat worker",
 }).json()
 
 # ── v2 ────────────────────────────────────────────────────────────────────
 tpl = SESSION.post(f"{V2}/templates", json={
-    "name": "sdxl-worker",
+    "name": "chat-worker",
     "image": "org/worker:v3",
     "disk": 20,
     "mounts": {"persistent": {"size": 40, "path": "/workspace"}},
     "args": "python -u handler.py",     # one string; quote any element with spaces
-    "env": {"MODEL_ID": "stabilityai/sdxl-turbo"},
+    "env": {"MODEL_ID": "Qwen/Qwen3-0.6B"},
     "ports": ["8888/http"],
     "serverless": True,
     "public": False,

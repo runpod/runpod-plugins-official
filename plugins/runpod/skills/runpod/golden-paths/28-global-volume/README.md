@@ -198,8 +198,7 @@ Limits, mount paths and rates: [`runpod-usage` storage](../../../runpod-usage/re
   inside it, and two writers to one file leave the last write. Fill first, then start the
   compute.
 - **Not a POSIX file system.** It has no file locking, atomic rename, hard links or
-  permission bits. A template that installs a Python environment into `/workspace`, such as
-  the official ComfyUI template, cannot use it as its primary volume; mount it at a second
+  permission bits. A template that installs a Python environment into `/workspace` cannot use it as its primary volume; mount it at a second
   path for model files. A tool that relies on locks or renames, such as `hf download`, can
   fail writing to it directly; step 2 downloads to the container disk and copies instead.
 - **Delete is refused while mounted.** `delete-global-volume` answers `409` while any Pod,

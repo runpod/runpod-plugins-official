@@ -34,7 +34,7 @@ when nothing is running.
 
 Use Serverless when:
 
-- Work is request-shaped: inference, image generation, transcription, batch jobs.
+- Work is request-shaped: inference, transcription, batch jobs.
 - Traffic is bursty or unpredictable and you want it to scale to zero.
 - You want a managed URL, not a machine to babysit.
 

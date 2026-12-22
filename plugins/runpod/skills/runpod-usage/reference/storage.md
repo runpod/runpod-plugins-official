@@ -114,8 +114,7 @@ no data-center constraint. It is usage-billed, so it has no size: create it with
 - **Delete** removes the stored data and is refused with `409` while any pod (stopped pods
   count) or endpoint mounts it.
 - **Limits (beta):** object-backed, so no file locking, atomic rename, hard links or
-  permission bits. A template that installs a Python environment into `/workspace` (the
-  official ComfyUI template, for one) cannot use it as its primary volume; mount it at a
+  permission bits. A template that installs a Python environment into `/workspace` cannot use it as its primary volume; mount it at a
   second path for model files. Changes made after a pod or worker starts may not be
   visible inside it, and concurrent writes to one file are last-write-wins.
 - **Billing:** stored data plus requests. An account's first 100 GB of stored data,

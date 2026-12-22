@@ -6,7 +6,7 @@ concepts: [template, container-image, instant-cluster]
 
 The general-purpose GPU base: torch + CUDA + SSH + (optional) JupyterLab. This is the
 template to deploy for a dev box, a fine-tune, or as the base under anything you install
-yourself — golden path 02 variant A builds ComfyUI on it, path 04 fine-tunes on it.
+yourself — golden path 04 fine-tunes on it.
 
 **Deploy walkthroughs:** [golden path 06 — dev pod](../../runpod/golden-paths/06-dev-pod/README.md),
 [04 — fine-tune](../../runpod/golden-paths/04-finetune-pod/README.md). Building your own image
@@ -89,7 +89,7 @@ The Python environment is the sharp edge — verified on `runpod-torch-v280`:
 ## 8. Sizing
 
 Container disk: 20–30 GB on the single-pod NVIDIA templates, 50 GB on the cluster
-variants, 40 GB on ROCm (vs 150 GB for ComfyUI). VRAM is workload-driven, not
+variants, 40 GB on ROCm. VRAM is workload-driven, not
 template-driven.
 
 ## 9. Version pinning

@@ -1,14 +1,14 @@
 ---
 name: runpod-serverless-deploy
 description: >-
-  Bring any source (a HuggingFace repo, a ComfyUI workflow, a Hub release, a custom
-  container image, a GGUF repo, a Civitai asset, or a community template) to a proven
+  Bring any source (a HuggingFace repo, a Hub release, a custom
+  container image, a GGUF repo, or a community template) to a proven
   Runpod Serverless endpoint: pick the engine for the modality and model format, size the
   GPU from the model's real metadata, provision, warm, prove it with one real job, and
   hand back the URL with what it bills. Deploys an existing source through the Runpod MCP
   tools; code-first Python deploys (the Flash dev loop) are out of scope. Use when the
   user wants a model or worker served on Runpod Serverless, whatever the modality: text
-  generation, speech-to-text or text-to-speech, image or video generation, embeddings,
+  generation, speech-to-text, embeddings,
   document processing, or their own handler image. For an LLM served with vLLM (Hub
   worker-vllm, a vllm/vllm-openai image, or a vLLM Pod), defer to runpod-vllm.
 metadata:
@@ -24,7 +24,7 @@ Turn *any* deployable source into a queue-backed Serverless endpoint proven with
 
 Two decisions are yours, unprompted: the **engine family** (the right worker image for this modality and model format) and the **provisioning path** (bake weights in, download-on-start, or a network volume; each costs a different cold start). Size hardware from the model's real metadata, never a guess. Among suitable workers prefer the smallest, most-proven image for a smoke-able deploy (a giant image makes the first job a many-minute cold start; the smoke test proves the journey, not maximal quality), and name the trade-off if the request implies a heavier engine. Creating an endpoint bills: state the GPU class's hourly cost before creating, and create only on the user's go; the smoke job costs money too.
 
-For code-first Python (writing endpoint functions in a project and iterating with the Runpod SDK's `rp flash dev` loop), this MCP-only bundle has no path. Say so instead of improvising one. This skill deploys an existing source (Hub repo, container image, ComfyUI workflow, Hub release) to an endpoint through the MCP tools.
+For code-first Python (writing endpoint functions in a project and iterating with the Runpod SDK's `rp flash dev` loop), this MCP-only bundle has no path. Say so instead of improvising one. This skill deploys an existing source (Hub repo, container image, Hub release) to an endpoint through the MCP tools.
 
 ## Tool binding
 
@@ -39,19 +39,17 @@ Read the catalog before creating; create only what the user asked to deploy. A t
 | Health / warmup; per-worker detail (a crash-looping container can still report RUNNING or INITIALIZING) | `endpoint-health`; `list-endpoint-workers` |
 | Smoke test, blocking to terminal | `run-endpoint`, then `get-job-status` (`wait:300000`); `runsync-endpoint` only for a warm endpoint and a fast job (its result is kept for one minute) |
 | Worker logs (model-load / crash evidence) | `stream-worker-logs` (`source=system` for the container lifecycle). Without it, `endpoint-health` + `list-endpoint-workers` narrow the cause but cannot settle a crash loop |
-| Private-image registry credential; inspect; teardown | `create-registry`, `get-registry`; `get-endpoint`, `get-template`; `delete-endpoint`, `delete-template`, `delete-network-volume` |
+| Inspect; teardown | `get-endpoint`, `get-template`; `delete-endpoint`, `delete-template`, `delete-network-volume` |
 
 ## Phase 0 — identify the source and pick the engine (unprompted decision)
 
-Read and classify the source you were given: the engine follows the modality and model format, not a default. Never serve a non-text-generation task on a vLLM or ComfyUI worker; transcription, TTS, OCR and embeddings are not chat-worker jobs.
+Read and classify the source you were given: the engine follows the modality and model format, not a default. Never serve a non-text-generation task on a vLLM worker; transcription, OCR and embeddings are not chat-worker jobs.
 
 | Source / modality | Engine family → worker image |
 |---|---|
 | Text-generation LLM, `safetensors` weights | vLLM or SGLang → `runpod/worker-v1-vllm` (or an SGLang worker); for a vLLM deploy follow [runpod-vllm](../runpod-vllm/SKILL.md) |
 | Text-generation LLM, `GGUF` quantized weights | llama.cpp / Ollama → a GGUF-capable worker, **not** vLLM |
-| Image/diffusion `workflow.json` | ComfyUI → `runpod/worker-comfyui` ([reference/comfyui-serverless.md](reference/comfyui-serverless.md)) |
 | Speech-to-text (transcription) | a Whisper-family model → a speech-to-text worker, not an LLM worker |
-| Text-to-speech / voice cloning | a TTS model → a TTS worker |
 | Speaker diarization | a diarization pipeline → a diarization worker from the Hub or public catalog |
 | OCR / document extraction | a classic OCR engine → an OCR worker, not a VLM chat worker |
 | Text embeddings | an embeddings server (e.g. text-embeddings-inference) → an embeddings worker |
@@ -66,7 +64,7 @@ Read and classify the source you were given: the engine follows the modality and
 
 `runpod-discovery` owns the params×precision + KV/overhead VRAM math; apply its result to a real GPU pick.
 
-- Read the model's real metadata (parameter count, precision; for diffusion the checkpoint/LoRA/VAE sizes), not the repo name alone when the config is readable. **Big-model sizing is shown arithmetic, never a bare total:** the parameter count and where you read it, the bytes per parameter at the chosen precision, the weights total, the KV-cache/overhead allowance, and the GPU decision they add up to.
+- Read the model's real metadata (parameter count, precision), not the repo name alone when the config is readable. **Big-model sizing is shown arithmetic, never a bare total:** the parameter count and where you read it, the bytes per parameter at the chosen precision, the weights total, the KV-cache/overhead allowance, and the GPU decision they add up to.
 - Pick the smallest GPU class whose VRAM fits, then confirm live stock: `include:["AVAILABILITY"]` goes with `product:["SERVERLESS"]` (stock differs by product), and the same read gives per-data-center stock and, in `cudaVersions`, which CUDA versions have capacity. Pin the CUDA floor on the create: `gpu.minCudaVersion` at the image's CUDA line (12.8 for a CUDA 12 image; 13.0 only for an image built on CUDA 13), or `gpu.allowedCudaVersions` for an exact set. They are mutually exclusive (400 if both are sent), and the floor must have stock in `cudaVersions`. Never create into a GPU class with no stock: a scale-to-zero endpoint that can never acquire a worker looks deployed but never runs.
 - **Pinning to one card** (the user wants an exact GPU): select the pool that contains the card and list the pool's other GPU types in `gpu.excludedTypes` (`gpu.pools` takes pool ids, not GPU type ids; at least one type must remain), on the create or with `set-endpoint-gpus` afterwards. The read-back quotes pools and exclusions, and every other setting is confirmed unchanged from the read.
 - **Multi-GPU when one card can't hold the model** (required VRAM > the largest single card with stock): GPUs-per-worker > 1 plus tensor parallelism in the worker env (e.g. vLLM's tensor-parallel setting = GPU count). Say you are going multi-GPU and why, that it costs proportionally more per hour, and quote the largest in-stock single card (VRAM, live stock, $/hr) against the multi-GPU pick before committing.

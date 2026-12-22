@@ -12,7 +12,7 @@ aliases: [GPU pod, instance, rented machine, pod status, pod state, desiredStatu
 surfaces:
   rest_v2: { schema: Pod, paths: [/v2/pods, "/v2/pods/{id}", "/v2/pods/{id}/action", "/v2/pods/{id}/logs"] }
   graphql: { type: Pod, mutations: [podFindAndDeployOnDemand, podEditJob, podStop, podResume, podTerminate] }
-  mcp: [create-pod, list-pods, get-pod, update-pod, pod-action, delete-pod, stream-pod-logs]
+  mcp: [create-pod, list-pods, get-pod, update-pod, start-pod, stop-pod, restart-pod, delete-pod, stream-pod-logs]
   runpodctl: [pod create, pod list, pod get, pod update, pod start, pod stop, pod restart, pod reset, pod delete, pod logs]
   console: Pods
 

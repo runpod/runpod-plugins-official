@@ -454,7 +454,7 @@ PLATFORMS: tuple[Platform, ...] = (
     Platform(
         "replicate",
         "Replicate",
-        "reference/replicate.md",
+        "SKILL.md",
         (
             sig(
                 "sdk",
@@ -638,7 +638,7 @@ PLATFORMS: tuple[Platform, ...] = (
     Platform(
         "fal",
         "fal",
-        "reference/fal.md",
+        "SKILL.md",
         (
             sig(
                 "sdk",

@@ -19,7 +19,7 @@ Creating a Pod or an endpoint bills. State the hourly price from the catalog rea
 
 ## Tool binding
 
-If a tool named here is missing from the session's tool list, say so and use the nearest read. Never invent a result. Parameter names follow the live tool schema (`describe-tool`); the examples in the references show the settings to send, not a schema.
+If a tool named here is missing from the session's tool list, say so and use the nearest read. Never invent a result. Parameter names follow the live tool schema; the examples in the references show the settings to send, not a schema.
 
 | Capability | Tool |
 |---|---|

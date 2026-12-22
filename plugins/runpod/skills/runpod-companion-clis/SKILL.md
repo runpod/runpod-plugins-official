@@ -1,6 +1,6 @@
 ---
 name: runpod-companion-clis
-description: Companion CLIs for Runpod workflows — HuggingFace, GitHub, Docker, and AWS. Use runpod-build-template for complete template project authoring, and the ComfyUI model-repair guide in runpod-templates for imported workflows lacking model download metadata.
+description: Companion CLIs for Runpod workflows — HuggingFace, GitHub, Docker, and AWS. Use runpod-build-template for complete template project authoring.
 compatibility: Linux, macOS, Windows
 metadata:
   author: runpod
@@ -16,13 +16,6 @@ For creating or improving a documented template project, start with
 CLI operation.
 
 Four CLIs commonly needed alongside Runpod. Each has its own **credentials + command reference** in [`reference/`](reference/) — plus a one-time `<cli>-setup.md` for install (only opened if the CLI isn't installed). Load only the one the task needs, not all four.
-
-If the request starts with an imported ComfyUI workflow whose model filenames lack
-verified URLs or hashes, route to the
-[ComfyUI model-repair guide](../runpod-templates/reference/comfyui-model-repair.md) in
-runpod-templates. Return here when the
-exact Hugging Face repository/file is already known and the task is simply to
-download, cache, or bake that artifact.
 
 | CLI | Use it to | Full reference |
 |-----|-----------|----------------|

@@ -2,7 +2,7 @@
   "mcpServers": {
     "runpod": {
       "type": "http",
-      "url": "https://mcp.runpod.io/"
+      "url": "https://mcp.runpod.io/directory"
     }
   }
 }

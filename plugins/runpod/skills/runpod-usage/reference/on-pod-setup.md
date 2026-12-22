@@ -79,7 +79,7 @@ ssh <host> 'tail -n 20 /workspace/setup.log'   # poll in a SEPARATE ssh call
 > **A long-lived server needs full detachment, not just `&`.** When the SSH
 > channel closes it sends SIGHUP to its process group, which kills a plainly
 > backgrounded `&`/subshell process. For anything that must keep running after you
-> disconnect (a web server, `serve`, ComfyUI), start it detached and return
+> disconnect (a web server, `serve`), start it detached and return
 > immediately — do the readiness wait in a later, separate SSH call:
 > ```bash
 > ssh <host> 'setsid bash -c "<server-cmd>" > /workspace/svc.log 2>&1 < /dev/null &'

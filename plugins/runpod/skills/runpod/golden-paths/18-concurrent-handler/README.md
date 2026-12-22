@@ -37,7 +37,7 @@ then serves N jobs in roughly the time of one, so you need **fewer workers** for
 throughput (cheaper, fewer cold starts).
 
 **Do NOT use it for CPU/GPU-bound work.** If each job saturates the CPU or the GPU (heavy
-inference, image generation), running 4 at once just time-slices the same silicon — each
+inference), running 4 at once just time-slices the same silicon — each
 job gets slower and you can OOM the GPU. For compute-bound work, keep concurrency at 1 and
 scale **out** with more workers (golden path 13). Concurrency raises *per-worker*
 throughput; autoscaling adds/removes workers — they are complementary knobs.

@@ -10,7 +10,7 @@
       "type": "string",
       "pattern": "^[0-9]{2}-[a-z0-9-]+$",
       "maxLength": 191,
-      "description": "Folder name, e.g. 02-comfyui-pod. Used as the DB key."
+      "description": "Folder name, e.g. 01-ollama-pod. Used as the DB key."
     },
     "name": {
       "type": "string",
@@ -69,7 +69,7 @@
       "default": [],
       "maxItems": 20,
       "uniqueItems": true,
-      "description": "Labels the Hub filters on, e.g. comfyui or image-generation.",
+      "description": "Labels the Hub filters on, e.g. serverless or inference.",
       "items": {
         "type": "string",
         "maxLength": 40,

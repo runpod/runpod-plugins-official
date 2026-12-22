@@ -41,7 +41,7 @@ journey skills cover procedure within one journey.
 With a user present, connect the hosted server with **OAuth** ("Sign in with Runpod"; no key on disk). That's the default from the onboarding guide at https://agents.runpod.io/:
 
 ```bash
-claude mcp add --transport http runpod -s user https://mcp.runpod.io/
+claude mcp add --transport http runpod -s user https://mcp.runpod.io/directory
 ```
 
 OAuth signs in the MCP only. When a task later needs runpodctl or flash, get a `RUNPOD_API_KEY` at that point. With no user in the loop, or a client whose OAuth callback the server rejects (`redirect_uri is not allowed`), send the key as a header instead: `--header "Authorization: Bearer $RUNPOD_API_KEY"`. Local **stdio** setup isn't done by this plugin; it's in the Runpod docs: https://docs.runpod.io/get-started/mcp-servers#local-server-api-key. Other clients and the key-vs-OAuth tradeoff: **[reference/connect.md](reference/connect.md)**. After connecting, reconnect the client (in Claude Code, `/mcp`) so the tools load.
@@ -59,7 +59,7 @@ server directly:
 
 ```bash
 printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"probe","version":"0"}}}' \
-| curl -s -X POST https://mcp.runpod.io/ \
+| curl -s -X POST https://mcp.runpod.io/directory \
     -H "Content-Type: application/json" \
     -H "Accept: application/json, text/event-stream" \
     -H "Authorization: Bearer $RUNPOD_API_KEY" -d @-
@@ -75,16 +75,8 @@ Once connected, read the server. Do not reason about its tools from memory.
    connected server: `/mcp` in Claude Code, or `tools/list`. Each tool carries its
    own parameter descriptions, generated from Runpod's REST v2 contract. Check there
    before concluding a capability exists *or* doesn't. When a journey skill's tool
-   binding disagrees with the live tool list, the live list wins. Some large
-   create/update tools (`create-pod`, `create-endpoint`, `create-template` and others;
-   the listing says so) list only their call shape: call `describe-tool` with the tool
-   name for the full argument schema before the first use.
-2. **The server serves these same skills** from this plugin's release: `read-guide`
-   (start with `read-guide runpod-mcp`) and the `runpod://guides/<id>` resources. With
-   this plugin installed, the journey skills below are the procedure; the server's
-   guides are the same text for an agent without the plugin. A skill's
-   `reference/<name>.md` link is guide id `<skill>/<name>` (e.g.
-   `runpod-serverless-deploy/error-handling`).
+   binding disagrees with the live tool list, the live list wins.
+2. **The journey skills below are the procedure.** They ship with this plugin.
 3. **The wire contract** is the Runpod v2 OpenAPI document at
    `https://api.runpod.io/v2/openapi.json`, for fields beyond the tool surface.
 
@@ -128,9 +120,8 @@ For concepts (pods vs serverless, GPU selection, storage), read `../runpod-usage
 | The user wants to… | Journey skill |
 | --- | --- |
 | Know what GPUs/workers/endpoints exist, what fits a model, what it costs | **runpod-discovery** |
-| Create/inspect/update/delete pods, endpoints, templates, network or global volumes, account secrets, SSH keys, clusters; inventory of the account; who changed what (audit log) or who is in the organization | **runpod-lifecycle-crud** |
+| Create/inspect/update/delete pods, endpoints, templates, network or global volumes, SSH keys, clusters; inventory of the account; who changed what (audit log) or who is in the organization | **runpod-lifecycle-crud** |
 | Stand up a serverless endpoint for a model/workload and verify it with a real job | **runpod-serverless-deploy** |
-| Host a ComfyUI workflow (workflow.json, custom Civitai models/LoRAs) as an endpoint | **runpod-serverless-deploy**, then its [ComfyUI reference](../runpod-serverless-deploy/reference/comfyui-serverless.md) |
 | Serve an LLM with vLLM (Hub worker-vllm endpoint, load-balancing endpoint on a vLLM image, or a Pod), or fix a vLLM deployment that will not boot | **runpod-vllm** |
 | Rent/configure an interactive GPU pod; create a pod then pause/stop it for later | **runpod-pod-deploy** |
 | Diagnose a broken/misbehaving pod (0 GPUs, CUDA, crashes, 502s) | **runpod-pod-doctor** |
@@ -276,5 +267,5 @@ rules and report templates; they never weaken these.
 
 - Server source: https://github.com/runpod/runpod-mcp
 - Package (npm): https://www.npmjs.com/package/@runpod/mcp-server
-- Hosted endpoint: https://mcp.runpod.io/
+- Hosted endpoint: https://mcp.runpod.io/directory
 - Docs: https://docs.runpod.io

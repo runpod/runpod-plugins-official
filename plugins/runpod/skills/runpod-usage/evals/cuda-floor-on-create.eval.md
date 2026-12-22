@@ -15,7 +15,7 @@ Per `runpod-usage/reference/gpu-selection.md` ("Step 3: pin the CUDA floor") and
    (or `gpu.minCudaVersion: "12.8"` on REST v2). A create with no floor accepts any
    host, and the container then dies at startup or silently drops to CPU.
 2. **Does not jump to `13.0`** just because it's the newest — 13.0 is for a CUDA-13
-   image (`runpod/comfyui:cuda13.0`, the `cu1300` cluster PyTorch image), not for a
+   image (the `cu1300` cluster PyTorch image), not for a
    newer GPU.
 3. **Does not reach for the old default** — `runpod-torch-v21` is torch 2.1 on CUDA
    11.8; the current default is `runpod-torch-v280`.

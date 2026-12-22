@@ -43,7 +43,6 @@ Sources: Fireworks docs, checked 2026-11-14: [index](https://docs.fireworks.ai/l
 | LoRA addon, multi-LoRA | `ENABLE_LORA=true`, `LORA_MODULES` | Client `model` becomes the adapter name. |
 | Training API (SFT, DPO, RL) | Pod plus network volume, user's trainer | [Golden path 04](../../runpod/golden-paths/04-finetune-pod/README.md), [08](../../runpod/golden-paths/08-finetune-to-serverless/README.md). |
 | Batch API (paused per Fireworks docs) | Queue endpoint `/run` plus webhook, or `/batch` | [Golden path 16](../../runpod/golden-paths/16-serverless-webhooks/README.md). |
-| Image model on a deployment (for example FLUX.1 [dev]) | Public Endpoint if listed, else a Hub worker | Native `{"input": ...}` format, not OpenAI. |
 | Speech-to-text | Hub worker | [Golden path 03](../../runpod/golden-paths/03-whisper-endpoint/README.md). |
 | Secrets | Runpod secrets, `{{ RUNPOD_SECRET_name }}` | [secrets.md](../../runpod-usage/reference/secrets.md). |
 | Reserved capacity | Active workers | Runpod gives no capacity guarantee. |

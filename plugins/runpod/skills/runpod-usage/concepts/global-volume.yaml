@@ -114,7 +114,7 @@ rules:
     statement: >
       A global volume is object-backed: no file locking, atomic rename, hard
       links or permission bits. A template that installs a Python environment
-      into `/workspace`, such as the official ComfyUI template, cannot use it as
+      into `/workspace` cannot use it as
       its primary volume; mount it at a second path for model files.
     status: documented
     evidence:

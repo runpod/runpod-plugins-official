@@ -2,8 +2,8 @@
 
 ## Prompt
 
-Evaluate separately: (a) “Turn this ComfyUI repository into my own documented Pod
-template project.” (b) “Run official ComfyUI on a Pod.” (c) “My existing template takes
+Evaluate separately: (a) “Turn this Jupyter repository into my own documented Pod
+template project.” (b) “Run official PyTorch on a Pod.” (c) “My existing template takes
 minutes copying its venv into /workspace; optimize these source files.” (d) “Build and
 push this existing Dockerfile.” (e) “Use Flash to deploy my decorated Python function.”
 (f) “Make a Runpod template from my image, ghcr.io/example/my-app:v1; it listens on
