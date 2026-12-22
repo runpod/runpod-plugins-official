@@ -82,17 +82,25 @@ def parse_rules(raw: dict[str, object]) -> Rules:
             raise RulesError("rules: every files entry needs a path")
         where = str(entry["path"])
         _only_keys(where, entry, {"path", "drop_lines", "replace"})
+        raw_replace = entry.get("replace", [])
+        raw_drop = entry.get("drop_lines", [])
+        if not isinstance(raw_replace, list) or not isinstance(raw_drop, list):
+            raise RulesError(f"{where}: drop_lines and replace must be lists")
         replacements: list[Replacement] = []
-        for item in entry.get("replace", []):
+        for item in raw_replace:
+            if not isinstance(item, dict):
+                raise RulesError(f"{where}: every replace entry must be an object")
             _only_keys(f"{where}: replace", item, {"find", "with"})
-            replacements.append(Replacement(find=str(item["find"]), with_=str(item["with"])))
-        files.append(
-            FileRule(
-                path=where,
-                drop_lines=[str(p) for p in entry.get("drop_lines", [])],
-                replace=replacements,
-            )
-        )
+            find, with_ = item.get("find"), item.get("with")
+            if not isinstance(find, str) or not find or not isinstance(with_, str):
+                raise RulesError(f"{where}: replace needs a non-empty find and a with, as text")
+            replacements.append(Replacement(find=find, with_=with_))
+        drop_lines: list[str] = []
+        for pattern in raw_drop:
+            if not isinstance(pattern, str) or not pattern:
+                raise RulesError(f"{where}: every drop_lines entry must be non-empty text")
+            drop_lines.append(pattern)
+        files.append(FileRule(path=where, drop_lines=drop_lines, replace=replacements))
     raw_keys = raw.get("strip_frontmatter_keys", [])
     if not isinstance(raw_keys, list):
         raise RulesError("rules: strip_frontmatter_keys must be a list")
@@ -121,10 +129,10 @@ def strip_frontmatter_keys(text: str, keys: list[str]) -> tuple[str, list[str]]:
     left alone.
     """
     lines = text.split("\n")
-    if not lines or lines[0] != "---":
+    if not lines or lines[0].rstrip() != "---":
         return text, []
     try:
-        end = next(i for i in range(1, len(lines)) if lines[i] == "---")
+        end = next(i for i in range(1, len(lines)) if lines[i].rstrip() == "---")
     except StopIteration:
         return text, []
     kept: list[str] = []
@@ -145,7 +153,12 @@ def strip_frontmatter_keys(text: str, keys: list[str]) -> tuple[str, list[str]]:
 
 def apply_file_rule(root: Path, rule: FileRule) -> list[str]:
     """Apply one file's rules in place. Returns error messages."""
-    target = root / rule["path"]
+    # A rule may only touch a file inside the copy: an absolute path or one
+    # that climbs out with .. would otherwise edit a file somewhere else.
+    base = root.resolve()
+    target = (base / rule["path"]).resolve()
+    if base not in target.parents:
+        return [f"{rule['path']}: path is outside the plugin"]
     if not target.is_file():
         return [f"{rule['path']}: file not found"]
     errors: list[str] = []
@@ -247,6 +260,27 @@ def self_test() -> int:
             "source is untouched", (src / "notes.md").read_text(encoding="utf-8").count("old") == 1
         )
 
+        spaced = "--- \nname: demo\nallowed-tools: Bash(a:*)\n---\t\nBody\n"
+        expect(
+            "front matter delimiters may carry trailing spaces",
+            strip_frontmatter_keys(spaced, ["allowed-tools"])[0]
+            == "--- \nname: demo\n---\t\nBody\n",
+        )
+        outside = Path(tmp) / "outside.md"
+        outside.write_text("old text\n", encoding="utf-8")
+        for escape in (str(outside), "../outside.md"):
+            escaped = parse_rules(
+                {"files": [{"path": escape, "replace": [{"find": "old", "with": "new"}]}]}
+            )
+            expect(
+                f"a rule path outside the plugin is refused: {escape}",
+                len(build(src, Path(tmp) / "escape", escaped)) == 1,
+            )
+        expect(
+            "the file outside the plugin is untouched",
+            outside.read_text(encoding="utf-8") == "old text\n",
+        )
+
         expect("rebuild into the same directory is identical", build(src, first, rules) == [])
         expect("rebuild output is unchanged", _tree(first) == built)
 
@@ -266,6 +300,11 @@ def self_test() -> int:
             {"strip_frontmatter_key": []},
             {"files": [{"path": "a.md", "drop_line": []}]},
             {"files": [{"path": "a.md", "replace": [{"find": "a", "wiht": "b"}]}]},
+            {"files": [{"path": "a.md", "drop_lines": {"x": 1}}]},
+            {"files": [{"path": "a.md", "replace": {"find": "a", "with": "b"}}]},
+            {"files": [{"path": "a.md", "replace": ["a"]}]},
+            {"files": [{"path": "a.md", "replace": [{"find": "", "with": "b"}]}]},
+            {"files": [{"path": "a.md", "drop_lines": [7]}]},
         ]
         for bad in bad_rules:
             try:
