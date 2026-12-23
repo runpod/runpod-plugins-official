@@ -10,7 +10,7 @@ description: >-
 compatibility: Linux, macOS, Windows
 metadata:
   author: runpod
-  version: "2.6.0" # x-release-please-version
+  version: "2.6.1" # x-release-please-version
   concepts: [runpod-platform, pod, serverless-endpoint, template, network-volume]
 license: Apache-2.0
 ---

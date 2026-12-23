@@ -6,7 +6,7 @@ description: >-
   or runpodctl.
 metadata:
   author: runpod
-  version: "2.6.0" # x-release-please-version
+  version: "2.6.1" # x-release-please-version
   concepts: [template, container-image, pod, exposed-port]
 license: Apache-2.0
 ---
