@@ -6,6 +6,18 @@
 All notable changes to the `runpod` plugin are documented here. This project
 follows [Semantic Versioning](https://semver.org/).
 
+## [2.6.1](https://github.com/runpod/runpod-plugins-official/compare/v2.6.0...v2.6.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* **skills:** protect credentials and clarify deployment permissions ([#157](https://github.com/runpod/runpod-plugins-official/issues/157)) ([c3ea6d4](https://github.com/runpod/runpod-plugins-official/commit/c3ea6d4613cdf776c6caaac5d63abaea01747bd0))
+
+
+### Reverts
+
+* **skills:** restore the install commands and MCP setup on main ([#153](https://github.com/runpod/runpod-plugins-official/issues/153)) ([fad6247](https://github.com/runpod/runpod-plugins-official/commit/fad6247188629e3e7236deefcf7365657c951e9c))
+
 ## [2.6.0](https://github.com/runpod/runpod-plugins-official/compare/v2.5.0...v2.6.0) (2026-12-09)
 
 
