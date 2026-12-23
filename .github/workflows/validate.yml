@@ -142,6 +142,25 @@ jobs:
         run: python3 -B -m unittest discover -s plugins/runpod/skills/runpod-vllm/tests -p "test_*.py"
       - name: Live-evals script self-test (offline)
         run: python3 scripts/live_free_evals.py --self-test
+      - name: Claude directory edition builder self-test (offline)
+        run: python3 scripts/build_claude_directory.py --self-test
+      - name: Claude directory edition rules all still match
+        run: python3 scripts/build_claude_directory.py --check
+      - name: Claude directory edition publish script (offline, local remote)
+        env:
+          GIT_AUTHOR_NAME: ci
+          GIT_AUTHOR_EMAIL: ci@example.invalid
+          GIT_COMMITTER_NAME: ci
+          GIT_COMMITTER_EMAIL: ci@example.invalid
+        run: |
+          remote="$(mktemp -d)/remote.git"
+          git init --quiet --bare "$remote"
+          scripts/publish_claude_directory.sh "$remote" | tee first.log
+          grep -q "claude-directory: published" first.log
+          scripts/publish_claude_directory.sh "$remote" | tee second.log
+          grep -q "plugin unchanged, nothing to publish" second.log
+          test "$(git --git-dir="$remote" ls-tree --name-only claude-directory | tr '\n' ' ')" = "README.md plugins "
+          rm -f first.log second.log
 
   skill-scripts-oldest-python:
     # The skill scripts run on users' machines with whatever `python3` they have,
