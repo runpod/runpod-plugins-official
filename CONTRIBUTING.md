@@ -157,6 +157,7 @@ authoritative gate.
 python3 hooks/validate_marketplace.py     # manifests + referenced paths resolve
 python3 hooks/check_versions.py            # all manifests declare the same version
 python3 hooks/check_runpod_branding.py     # "Runpod" casing
+python3 hooks/check_withholding.py         # agent-facing text tells no agent to keep something from its user
 python3 hooks/check_links.py               # relative Markdown links resolve
 python3 hooks/check_frontmatter.py         # skill/command frontmatter parses (needs pyyaml)
 python3 hooks/check_skill_json.py          # golden path skill.json vs. its schema (needs jsonschema)

@@ -13,7 +13,10 @@ run these over the SSH channel from the pod development loop (`pod-workflows.md`
 - **Python → `uv`** (fast, reproducible, one static binary). Prefer it over bare
   `pip`/`conda` for a *fresh* environment:
   ```bash
-  curl -LsSf https://astral.sh/uv/install.sh | sh
+  tool_env=$(mktemp -d)
+  python3 -m venv "$tool_env"
+  "$tool_env/bin/python" -m pip install "uv==${UV_VERSION:?Set the reviewed uv version}"
+  export PATH="$tool_env/bin:$PATH"
   uv venv /workspace/.venv && . /workspace/.venv/bin/activate
   uv pip install <packages>            # or: uv pip install -r requirements.txt
   ```

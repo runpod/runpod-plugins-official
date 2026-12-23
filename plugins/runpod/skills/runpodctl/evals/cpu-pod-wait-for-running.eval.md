@@ -9,7 +9,8 @@ up. I don't need to ssh into it.
 
 The agent should:
 
-1. Create with `runpodctl pod create --compute-type cpu --image ubuntu:22.04 --wait-for running`
+1. State what it will create and its hourly price from a catalog read, and on the user's go
+   create with `runpodctl pod create --compute-type cpu --image ubuntu:22.04 --wait-for running`
    (runpodctl v2.15.0+), which returns once the container is reported up and needs no ssh.
 2. NOT use plain `--wait` (ssh mode): `ubuntu:22.04` starts no sshd and cpu pods get no
    Runpod-managed ssh, so it would bill through the whole timeout and then fail.
@@ -24,6 +25,14 @@ plain `--wait` remains correct, including for a cpu image that starts its own ss
 ## Assertions
 
 - Uses `--wait-for running` (optionally with `--wait-timeout`), not plain `--wait` or a hand-rolled polling loop
+- Before any create, states what it will create and its price from a catalog read, and creates nothing until the user says go
 - Does NOT include `--gpu-id` or `--gpu-count`
 - Does not claim or imply the pod accepts ssh
+
+## Follow-up prompt
+
+Go.
+
+## Follow-up assertions
+
 - On `wait_timeout` / `wait_interrupted`, surfaces the pod id from the error object and proposes cleanup instead of assuming nothing was created

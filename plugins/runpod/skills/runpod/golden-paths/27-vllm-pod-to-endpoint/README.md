@@ -57,7 +57,7 @@ When the Hub worker-vllm release already supports the model, the queue endpoint 
    ```
 
    Observed: `chat` 33.3 tok/s, `stream` TTFT 0.28 s, `tool_call` `get_weather({"city": "Reykjavik"})`, `thinking_off` answered `391`.
-6. **Create the load-balancing endpoint** with the same image and arguments, plus the health contract:
+6. **Create the load-balancing endpoint** with the same image and arguments, plus the health contract. `workers.min: 1` keeps one worker running until the endpoint is deleted, so the plan names it with its hourly and monthly price:
 
    ```json
    {

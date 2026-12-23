@@ -17,7 +17,7 @@ trigger. These are constraints of this managed route, not universal Docker limit
 | Private base images unsupported | Use a suitable authorized public base or external builder/registry. Never publish private material as a workaround. |
 | Builds requiring GPU access unsupported | Use compatible prebuilt artifacts or device-independent compilation if valid; otherwise verify an external GPU builder. CUDA compilation does not inherently require a GPU. |
 | Built images cannot be pulled/executed on other platforms | Use an external registry route if the user needs a portable image or local testing of that exact artifact. Source remains portable. |
-| Existing integration updates require a new GitHub release, not only a commit push | Verify the deployed release/image after an update. Do not tell the user that pushing a commit completed deployment. |
+| Existing integration updates require a new GitHub release, not only a commit push | Verify the deployed release/image after an update, and report a deployment only from that check: a pushed commit alone has not deployed. |
 | Built-in rollback to a previous build is available in the console | In the endpoint's Builds tab, choose a previous build's menu → Rollback. A later GitHub release supersedes it. |
 | One GitHub connection per Runpod account; connections are described as non-shared | Check team/organization ownership without disconnecting an existing account. |
 

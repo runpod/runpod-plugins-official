@@ -1,1 +1,1 @@
-runpod
+runpod==2.5.0

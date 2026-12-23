@@ -9,12 +9,14 @@ description: >-
   and runpodctl/runpod-mcp for infrastructure management.
 metadata:
   author: runpod
-  version: "2.4.4" # x-release-please-version
+  version: "2.6.0" # x-release-please-version
   concepts: [flash, serverless-endpoint, serverless-handler, worker, volume-cache, model-store]
 license: Apache-2.0
 ---
 
 # Runpod SDK apps (Flash)
+
+Review the project code and dependencies before a dev run or deployment. In SDK v2.5.0, dev workers can read the client key. Use a scoped key. See [credentials on workers](reference/api.md#credentials-on-workers) for deployment behavior.
 
 For an explicit Dockerfile/template project request, use
 [runpod-build-template](../runpod-build-template/SKILL.md). Do not replace that
@@ -108,6 +110,13 @@ functions only), `fn.local(...)` (runs on your machine). API classes are called 
   others). Re-run to update. `--build-only` packages without deploying, a cheap offline check
   that discovery and dependency resolution work.
 
+Both bill, as do `@app.task` calls (each runs a Pod) and legacy `flash dev` /
+`flash deploy`: first give the plan (each resource with its GPU or CPU, `gpu_count`,
+`workers` and hourly price, monthly too for a `workers` minimum above 0, and any
+`NetworkVolume` the app creates with its storage cost), run on the user's go, and get a new
+go for any edit that changes the price
+([development loop, step 3](../runpod-usage/reference/development-loop.md#3-plan-resources)).
+
 Dev and deploy run the **same module source**, so module-level imports, constants and helpers
 behave identically in both. Deploy packages the project directory, but a dev session ships
 only the module's source, so keep the app in **one file** when you use `rp flash dev`.
@@ -181,8 +190,7 @@ HuggingFace models stay in code (see [reference/patterns.md](reference/patterns.
    ([reference/patterns.md](reference/patterns.md#loading-ml-models)).
 9. **Tasks bill until they return.** A `.spawn()`ed task that you never `wait()` or `cancel()`
    keeps its Pod running after your script exits.
-10. **Native CUDA libraries go in `dependencies` too**, e.g. faster-whisper needs
-    `nvidia-cublas-cu12` + `nvidia-cudnn-cu12` or it silently falls back to CPU.
+10. **Declare native CUDA libraries in `dependencies`.** The faster-whisper example loads cuBLAS and cuDNN from the installed wheels before GPU inference. [Verified example](../runpod/golden-paths/03-whisper-endpoint/variant-b-flash.md)
 11. **Dev sessions and tasks need local Python 3.10–3.14.** They ship code pickled by your
     interpreter, so the worker matches your local version. Deploy falls back to 3.12 with a
     warning on other versions; `rp flash deploy --python-version` sets it explicitly.

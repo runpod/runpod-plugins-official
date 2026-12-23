@@ -49,11 +49,16 @@ Limits, mount paths and rates: [`runpod-usage` storage](../../../runpod-usage/re
 
 ## Walkthrough
 
-1. **State the cost, then create the volume.** Tell the user it bills for stored data plus
-   per-request fees: the account's first 100 GB of stored data is free, requests bill from
-   the first one, with writes, creates and lists priced above reads, and it is deleted
-   15 days after the account balance reaches $0. Then create it with a `name` and nothing
-   else, through MCP `create-global-volume` or REST v2:
+1. **State the plan and its cost, wait for the go, then create the volume.** Tell the user
+   the volume bills for stored data plus per-request fees: the account's first 100 GB of
+   stored data is free, requests bill from the first one, with writes, creates and lists
+   priced above reads, and it is deleted 15 days after the account balance reaches $0.
+   In the same message give the hourly price of the CPU fill Pod in step 2 (the flavor's
+   per-vCPU price from `list-cpu-types` times the vCPU count) and of the endpoint's GPU pools
+   in step 5 (`list-gpu-types` with `product:["SERVERLESS"]`), so one go covers the volume,
+   the fill Pod and the endpoint; the GPU fill Pod in step 3 has its own price and its own go.
+   Once they say go, create the volume with a `name` and nothing else, through MCP
+   `create-global-volume` or REST v2:
 
    ```bash
    curl -s -X POST https://api.runpod.io/v2/global-volumes \
@@ -85,8 +90,7 @@ Limits, mount paths and rates: [`runpod-usage` storage](../../../runpod-usage/re
 
    Send no `persistent` mount: a pod volume disk beside a global volume is answered `400`.
    Read the Pod back with `get-pod` until it is `RUNNING` and `ssh.direct` is set, and check
-   `mounts.global[0].path`. Then run the `ssh.direct.command` it returns (add
-   `-o StrictHostKeyChecking=no`) and write the files:
+   `mounts.global[0].path`. Connect to that Pod with the [per-Pod SSH host alias](../../../runpod-usage/reference/getting-started.md) and write the files:
 
    ```bash
    hf download <org>/<model> --local-dir /workspace-global/<model>

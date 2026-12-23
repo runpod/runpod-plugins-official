@@ -70,11 +70,8 @@ def _finding(*, marker: str | None, prose: bool) -> Finding:
         line=7,
         generation=Gen.V1,
         resource="pod",
-        match="/pods",
-        text="/pods",
         marker=marker,
         notes=["note"],
-        matches=["/pods"],
     )
 
 

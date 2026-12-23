@@ -27,6 +27,10 @@ flash update                          # upgrade the CLI
 
 1.21.0 and later print a deprecation notice; `RUNPOD_FLASH_SILENCE_DEPRECATION=1` silences it.
 
+`flash dev` (with or without `--auto-provision`) and `flash deploy` create endpoints that
+bill. Say what they create and the hourly price first, and run them on the user's go, as for
+`rp flash` ([Dev vs deploy](../SKILL.md#dev-vs-deploy)).
+
 ## Fallback from the SDK
 
 When the Runpod SDK fails on what looks like an SDK bug (a traceback inside `runpod/apps/`, a
@@ -41,7 +45,9 @@ worker that crashes before your function runs, or code that worked on `runpod-fl
 2. Still broken: tell the user, and run the project on `runpod-flash` from the pre-migration
    code. Give it its own environment with the project's requirements and `runpod` 1.x, so the
    SDK project keeps 2.x. Create it outside the project directory so a deploy doesn't package
-   it (`rp flash deploy` skips only `.venv/`, `venv/` and `env/`).
+   it (`rp flash deploy` skips only `.venv/`, `venv/` and `env/`). Before the deploy, say what
+   it creates and its hourly price, and run it on the user's go
+   ([development loop, step 3](../../runpod-usage/reference/development-loop.md#3-plan-resources)).
    ```bash
    uv venv ~/.venvs/flash-<project>          # one per project, so packages don't mix
    uv pip install --python ~/.venvs/flash-<project> runpod-flash "runpod<2" -r requirements.txt

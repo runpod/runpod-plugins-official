@@ -25,10 +25,12 @@ Gemini, opencode, +more). The first line is all you need; drop any others you wo
 
 ```bash
 npx skills add runpod/runpod-plugins-official # the skills — any agent (essential)
-curl -fsSL https://cli.runpod.net | sudo bash       # runpodctl — infra CLI (or: brew install runpod/runpodctl/runpodctl)
+brew install runpod/runpodctl/runpodctl       # optional infra CLI on systems with Homebrew
 pip install "runpod>=2.0.0"                   # Runpod SDK + rp CLI — deploy your own code (optional; flash lane)
 npx @runpod/mcp-server@latest add            # hosted MCP server — guided setup, OAuth (optional)
 ```
+
+For Linux without Homebrew, follow the [Runpod CLI installation guide](https://docs.runpod.io/runpodctl/overview#install-runpod-cli-locally).
 
 Then authenticate — one API key covers everything (from
 [the console](https://runpod.io/console/user/settings)):

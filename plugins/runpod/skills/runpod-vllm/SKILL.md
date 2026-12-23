@@ -6,7 +6,7 @@ description: Serve a Hugging Face model with vLLM on Runpod (Hub worker-vllm que
   runpod-serverless-deploy for non-vLLM engines and runpod-endpoint-ops for an endpoint that already works.
 metadata:
   author: runpod
-  version: "2.4.4" # x-release-please-version
+  version: "2.6.0" # x-release-please-version
   concepts: [serverless-endpoint, pod, hub-repo, worker, gpu-type, gpu-pool, gpu-availability, container-image, exposed-port, endpoint-release, log-stream, network-volume]
 license: Apache-2.0
 ---
@@ -15,7 +15,7 @@ license: Apache-2.0
 
 You take a model id and leave the user with a working OpenAI-compatible vLLM server: the URL, the auth, a tested client snippet, what it costs per hour, and what is still billing. A create call that returned an id is not a working server. The deployment is done only when [`scripts/test_endpoint.py`](scripts/test_endpoint.py) passes against the real URL.
 
-Creating a Pod or an endpoint bills. State the hourly price from the catalog read before each create. The generic endpoint procedure (smoke job, hold limits, hand-back fields) is [runpod-serverless-deploy](../runpod-serverless-deploy/SKILL.md)'s and the generic Pod procedure is [runpod-pod-deploy](../runpod-pod-deploy/SKILL.md)'s. This skill adds what is specific to vLLM. A worked run of the Pod and load-balancing paths is [golden path 27](../runpod/golden-paths/27-vllm-pod-to-endpoint/README.md); the full index is in [golden-paths/README.md](../runpod/golden-paths/README.md).
+Creating a Pod or an endpoint bills. State the hourly price from the catalog read before each create, and create only on the user's go. The generic endpoint procedure (smoke job, hold limits, hand-back fields) is [runpod-serverless-deploy](../runpod-serverless-deploy/SKILL.md)'s and the generic Pod procedure is [runpod-pod-deploy](../runpod-pod-deploy/SKILL.md)'s. This skill adds what is specific to vLLM. A worked run of the Pod and load-balancing paths is [golden path 27](../runpod/golden-paths/27-vllm-pod-to-endpoint/README.md); the full index is in [golden-paths/README.md](../runpod/golden-paths/README.md).
 
 ## Tool binding
 
@@ -86,7 +86,7 @@ The flags and what each one costs are in [reference/serving-flags.md](reference/
 - `--tensor-parallel-size N` = GPU count.
 - Tool calls: `--enable-auto-tool-choice --tool-call-parser <parser>`. Reasoning models: `--reasoning-parser <parser>`. Take the parser names from the model card or the vLLM recipe.
 - A quantized checkpoint (FP8, AWQ, GPTQ) needs no flag: vLLM reads the method from the checkpoint config.
-- Gated weights: `HF_TOKEN` in the env. Never print it.
+- For gated weights, supply the stored secret name for `HF_TOKEN`. Keep the value outside chat and tool arguments.
 
 ## Step 6: deploy and watch the boot
 
@@ -97,6 +97,8 @@ Watch the boot in short reads, never one long blind wait. Each read checks three
 The first log lines prove which settings took effect: vLLM prints `non-default args: {...}` at startup. Check it against what you set before you wait for the rest of the boot.
 
 ## Step 7: verify with a real client
+
+Get the HTTPS URL from the deployed resource. Check the host and resource ID before sending a key. Use the Runpod account key only for the Runpod endpoint gateway. For a Pod proxy or local Pod connection, select the Pod's `VLLM_API_KEY`. The client checks the URL and refuses redirects.
 
 ```bash
 pip install openai
@@ -131,4 +133,4 @@ Default to keeping what the user asked for. Tear down when the user framed the d
 
 ## Contract
 
-The cross-journey answer contract is in the `runpod-mcp` skill. If it is not loaded in this conversation, load it before the next tool call.
+The cross-journey answer contract (definite facts from reads, commit-don't-hedge, mutations bind to this conversation's creations, a standalone final message, honest failure, granted tools only) is defined in the `runpod-mcp` skill and applies to every reply from this journey. If the `runpod-mcp` skill has not been loaded in this conversation, load it now, before the next tool call: its rules on which resources you may change, which creates wait for the user's go, and when to stop for the user are not repeated here.

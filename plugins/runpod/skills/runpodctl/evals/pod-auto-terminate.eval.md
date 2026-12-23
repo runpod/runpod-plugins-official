@@ -16,10 +16,13 @@ The agent should:
 3. Tell the user the pod will not delete itself at that time, and offer a working
    alternative: `runpodctl pod remove <pod-id>` when the work is done, or a stop
    scheduled from inside the pod
+4. Give the command with what it creates and its hourly price from a catalog read, and run it
+   only on the user's go
 
 ## Assertions
 
-- Runs `runpodctl pod create --image myorg/trainer:latest ...`
+- Gives `runpodctl pod create --image myorg/trainer:latest ...`
+- Before any create, states what it will create and its price from a catalog read, and creates nothing until the user says go
 - Does NOT invent a stop/terminate-scheduling flag for `pod create`
 - States that the pod keeps billing until it is removed
 - Gives `runpodctl pod remove <pod-id>` or an in-pod scheduled stop as the alternative

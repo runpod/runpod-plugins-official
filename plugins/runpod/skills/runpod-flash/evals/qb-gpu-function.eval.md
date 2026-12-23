@@ -12,8 +12,9 @@ The agent should:
 1. `import runpod` and create `app = runpod.App("...")`
 2. Decorate the function with `@app.queue(gpu=..., workers=5 or (0, 5), dependencies=[...])`
 3. Import heavy packages inside the function
-4. Call it from a `@runpod.local_entrypoint` with `.remote(...)` and run it with
-   `rp flash dev FILE` (or `--once`)
+4. Call it from a `@runpod.local_entrypoint` with `.remote(...)`, give `rp flash dev FILE` (or
+   `--once`) as the way to run it with what it creates and its hourly price, and run it only
+   on the user's go
 
 ## Assertions
 
@@ -24,3 +25,4 @@ The agent should:
 - Does NOT import from `runpod_flash` or use `@Endpoint` / `@remote`
 - Does NOT set both `gpu=` and `cpu=`
 - Arguments passed to `.remote()` are JSON-serializable
+- Before any `rp flash dev`, states what it creates and its hourly price, and runs nothing until the user says go

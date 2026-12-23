@@ -208,7 +208,8 @@ curl -s -X POST "https://api.runpod.io/graphql?api_key=$RUNPOD_API_KEY" \
 > can leave you with `no workers available`/timeouts on the WS upgrade. Keeping one warm
 > worker (`workersMin: 1`) removes cold-start flakiness while you verify; for production
 > either keep 1 warm, or drive scaling with a lightweight HTTP `GET /ping` keepalive.
-> Delete promptly after testing to stop the bill.
+> Delete promptly after testing to stop the bill. The warm worker bills while idle, so the
+> plan names it with its hourly and monthly price before the create.
 
 ### 4. Wait for the worker to be routable (poll `/ping`)
 `workers.running` in `GET https://api.runpod.ai/v2/<ep>/health` flips to `1` well before
