@@ -59,7 +59,7 @@ data center's **default** tier. Without MCP, two ways to get it:
 **A. Runpod REST v2 (`type: HIGH_PERFORMANCE`)** — the programmatic path:
 
 ```bash
-curl -s -X POST https://v2-rest.runpod.io/v2/network-volumes \
+curl -s -X POST https://api.runpod.io/v2/network-volumes \
   -H "Authorization: Bearer $RUNPOD_API_KEY" -H 'Content-Type: application/json' \
   -d '{"name":"hp-vol","dataCenter":"CA-MTL-1","size":50,"type":"HIGH_PERFORMANCE"}'
 # type ∈ {STANDARD, HIGH_PERFORMANCE}; omit → the data center's default tier.
