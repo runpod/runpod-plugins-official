@@ -7,6 +7,21 @@ concepts: [pod-migration]
 Cross-cutting mistakes that bite people deploying on Runpod, as
 symptom → cause → fix. See `docker.md` and `storage.md` for the full mechanics.
 
+## API call says the key is invalid, but the key is fine
+
+- **Symptom:** your code's Runpod call fails and it looks like an authentication problem.
+  A new key doesn't help.
+- **Cause:** often the URL, not the key. Code written from memory uses a retired or wrong
+  host. `rest.runpod.io` (REST v1) no longer resolves, and `.io` and `.ai` are two different APIs.
+- **Diagnose:** test the key alone, without printing it:
+  `curl -s -o /dev/null -w '%{http_code}\n' -H "Authorization: Bearer $RUNPOD_API_KEY" https://api.runpod.io/v2/account`.
+  `401` means the key is bad. `200` or `403` means the key works.
+- **Fix:** when the key works, correct the request. Manage resources at
+  `https://api.runpod.io/v2`, and send Serverless jobs to
+  `https://api.runpod.ai/v2/<endpoint-id>/run`. Check paths against
+  `https://api.runpod.io/v2/openapi.json`. **Ask the user for a new key only after this
+  test returns `401`.**
+
 ## Image built for the wrong CPU architecture
 
 - **Symptom:** worker/pod fails to start, "exec format error", or the container

@@ -27,6 +27,19 @@ rules:
       - { source: rest-v2-spec, ref: "components.securitySchemes.bearerAuth; components.responses.ForbiddenError", seen: "2026-09-28" }
       - { source: public-docs, url: "https://docs.runpod.io/api-reference-v2/overview", seen: "2026-09-28" }
 
+  - id: api-key.check-before-replacing
+    statement: >
+      A failed call doesn't prove the key is bad. Before replacing a key, send
+      `GET https://api.runpod.io/v2/account` with it. A 401 means the key is
+      missing, invalid or expired. A 200 or 403 means the key works, so the
+      fault is in the failing request: check its host, path and `Authorization`
+      header.
+    status: documented
+    see: [runpod-platform.rest-base-url, runpod-platform.two-api-hosts]
+    evidence:
+      - { source: public-docs, url: "https://docs.runpod.io/api-reference-v2/overview", seen: "2026-12-29", note: Bearer authentication. }
+      - { source: live-probe, ref: GET /v2/account with an invalid key returns 401 with the detail Subject token is invalid or expired, seen: "2026-12-29" }
+
   - id: api-key.graphql-query-parameter
     statement: >
       The GraphQL API takes the key as the `api_key` query parameter. When

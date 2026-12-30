@@ -26,14 +26,30 @@ rules:
       - { source: rest-v2-spec, ref: servers, seen: "2026-09-28" }
       - { source: public-docs, url: "https://docs.runpod.io/api-reference-v2/overview", seen: "2026-09-28" }
 
+  - id: runpod-platform.two-api-hosts
+    statement: >
+      Two hosts serve the API. Resource management is on
+      `https://api.runpod.io/v2`. Serverless jobs are on
+      `https://api.runpod.ai/v2/<endpoint-id>/run`. Swapping `.io` and `.ai`
+      sends the request to an API that doesn't have that route.
+    status: verified
+    see: [api-key.check-before-replacing]
+    evidence:
+      - { source: rest-v2-spec, ref: servers, seen: "2026-12-29" }
+      - { source: public-docs, url: "https://docs.runpod.io/serverless/endpoints/send-requests", seen: "2026-12-29" }
+      - { source: live-probe, ref: "GET https://api.runpod.ai/v2/pods returns 404 page not found", seen: "2026-12-29" }
+
   - id: runpod-platform.api-generations
     statement: >
-      Build new integrations on REST v2. REST v1 (`https://rest.runpod.io/v1`)
-      and the GraphQL API (`https://api.runpod.io/graphql`) are deprecated and
-      have announced retirement dates, so move existing code to REST v2.
+      Build new integrations on REST v2. REST v1 is retired: its host
+      `rest.runpod.io` no longer resolves. The GraphQL API
+      (`https://api.runpod.io/graphql`) is deprecated and has an announced
+      retirement date, so move existing code to REST v2.
     status: documented
     evidence:
       - { source: public-docs, url: "https://docs.runpod.io/api-reference-v2/migrate-from-v1", seen: "2026-09-28", note: "Gives November 15, 2026 as the REST v1 retirement date." }
+      - { source: public-docs, url: "https://docs.runpod.io/api-reference-v2/overview", seen: "2026-12-29", note: Says REST v1 is no longer available. }
+      - { source: live-probe, ref: DNS lookup of rest.runpod.io returns no address, seen: "2026-12-29" }
       - { source: public-docs, url: "https://docs.runpod.io/sdks/graphql/configurations", seen: "2026-09-28", note: Gives early 2027 as the GraphQL retirement date. }
       - { source: skill, path: plugins/runpod/skills/runpod-migrate/SKILL.md }
 

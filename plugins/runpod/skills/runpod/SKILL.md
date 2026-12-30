@@ -65,6 +65,12 @@ of you**:
 | runpod-templates | `runpodctl template list --type official`, `template get <id>` (its readme is authoritative) |
 | REST v2 | the live spec at `https://api.runpod.io/v2/openapi.json` |
 
+**Writing code that calls Runpod?** Take the URL from here, not from memory: resources are at
+`https://api.runpod.io/v2`, Serverless jobs at `https://api.runpod.ai/v2/<endpoint-id>/run`.
+`rest.runpod.io` is retired and no longer resolves. If a call looks like a bad key,
+[test the key first](../runpod-usage/reference/gotchas.md#api-call-says-the-key-is-invalid-but-the-key-is-fine).
+Never ask the user for a new key until that test returns `401`.
+
 **Check before you say a tool cannot do something.** A missing capability
 is the claim most likely to be out of date here, and it is the one a reader has no reason to
 reverify — it has already gone stale twice (runpodctl v2.9.0 added `serverless health`, v2.10.0
